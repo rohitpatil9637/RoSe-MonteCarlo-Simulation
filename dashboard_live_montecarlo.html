@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>🌐 Live Monte Carlo · NIFTY 50 + Global Indices · 25-Mar-2026 12:41 Local time</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;--bg2:#0d1321;--bg3:#111927;--bg4:#162030;
+  --accent:#00d4ff;--accent2:#7c3aed;--accent3:#10b981;--accent4:#f59e0b;--accent5:#ef4444;
+  --txt:#e2e8f0;--txt2:#94a3b8;--txt3:#64748b;
+  --border:rgba(255,255,255,0.07);--glow:0 0 20px rgba(0,212,255,0.15);
+}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',sans-serif;overflow-x:hidden}
+
+/* TICKER TAPE */
+.ticker-wrap{background:linear-gradient(90deg,var(--bg2),#0a1628,var(--bg2));border-bottom:1px solid var(--border);padding:10px 0;overflow:hidden;position:sticky;top:0;z-index:100}
+.ticker-inner{display:flex;animation:ticker 55s linear infinite;white-space:nowrap}
+.ticker-inner:hover{animation-play-state:paused}
+.tick-item{display:inline-flex;align-items:center;gap:8px;margin-right:48px;font-size:13px;font-family:'JetBrains Mono',monospace}
+.tick-label{color:var(--txt2);font-size:11px}
+.tick-val{color:var(--txt);font-weight:600}
+.up{color:#10b981}.dn{color:#ef4444}.neu{color:var(--txt2)}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* HEADER */
+.hero{padding:48px 40px 24px;text-align:center;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(0,212,255,0.08),transparent)}
+.hero h1{font-size:clamp(24px,4vw,42px);font-weight:800;background:linear-gradient(135deg,#00d4ff,#7c3aed,#10b981);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+.hero .sub{color:var(--txt2);font-size:14px;letter-spacing:.5px}
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;border:1px solid var(--accent);color:var(--accent);font-size:11px;font-family:'JetBrains Mono',monospace;margin-top:12px}
+
+/* LAYOUT */
+.container{max-width:1600px;margin:0 auto;padding:24px 32px}
+.section-title{font-size:20px;font-weight:700;color:var(--txt);margin:40px 0 20px;display:flex;align-items:center;gap:10px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);margin-left:8px}
+
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-3px);border-color:rgba(0,212,255,0.3)}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.card-label{font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.card-val{font-size:24px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--txt)}
+.card-sub{font-size:12px;color:var(--txt2);margin-top:4px}
+
+/* CALLOUT */
+.callout{border-radius:16px;padding:24px 28px;margin:24px 0;border-left:4px solid;}
+.callout-info{background:rgba(0,212,255,0.06);border-color:var(--accent)}
+.callout-warn{background:rgba(245,158,11,0.06);border-color:var(--accent4)}
+.callout-bull{background:rgba(16,185,129,0.06);border-color:var(--accent3)}
+.callout-danger{background:rgba(239,68,68,0.06);border-color:var(--accent5)}
+.callout h3{font-size:14px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.callout p{font-size:13.5px;line-height:1.7;color:var(--txt2)}
+.callout strong{color:var(--txt)}
+
+/* CHART CONTAINER */
+.chart-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:24px}
+.chart-box h3{font-size:15px;font-weight:600;color:var(--txt);margin-bottom:4px}
+.chart-box .ch-sub{font-size:12px;color:var(--txt3);margin-bottom:16px}
+
+/* PROBS TABLE */
+.prob-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.prob-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+.prob-card .pval{font-size:26px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.prob-card .pdesc{font-size:11px;color:var(--txt3);margin-top:4px}
+
+/* GLOBAL GRID */
+.global-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(720px,1fr));gap:24px}
+
+/* VIX STYLES */
+.vix-low{color:#10b981}.vix-norm{color:#f59e0b}.vix-elev{color:#f97316}.vix-high{color:#ef4444}
+
+/* FOOTER */
+footer{text-align:center;padding:40px;color:var(--txt3);font-size:12px;border-top:1px solid var(--border);margin-top:40px}
+
+/* SEPARATOR */
+.sep{border:none;border-top:1px solid var(--border);margin:40px 0}
+</style>
+</head>
+<body>
+
+<!-- TICKER TAPE -->
+<div class="ticker-wrap">
+<div class="ticker-inner" id="tickerInner"></div>
+</div>
+
+<!-- HEADER -->
+<div class="hero">
+  <h1>🌐 Live Monte Carlo Risk Dashboard</h1>
+  <div class="sub">NIFTY 50 · S&P 500 · NASDAQ · DAX · FTSE 100 · NIKKEI 225</div>
+  <div class="badge">🕐 Live Data: 25-Mar-2026 12:41 Local time &nbsp;|&nbsp; 10,000 Simulations per Index &nbsp;|&nbsp; GBM Model</div>
+</div>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 1: NIFTY 50
+════════════════════════════════════════════════════════════════ -->
+<div class="section-title">🇮🇳 NIFTY 50 — Monte Carlo Projection (15 Trading Days)</div>
+
+<!-- STAT CARDS -->
+<div class="cards">
+  <div class="card">
+    <div class="card-label">Live Price</div>
+    <div class="card-val">₹23,442.25</div>
+    <div class="card-sub up">▲ +2.31% today</div>
+  </div>
+  <div class="card">
+    <div class="card-label">India VIX</div>
+    <div class="card-val" style="color:#f59e0b">25.29</div>
+    <div class="card-sub">Implied 30-day vol</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Blended σ (Annual)</div>
+    <div class="card-val" style="color:#a78bfa">23.7%</div>
+    <div class="card-sub">70% VIX + 30% Hist</div>
+  </div>
+  <div class="card">
+    <div class="card-label">USD / INR</div>
+    <div class="card-val">₹93.85</div>
+    <div class="card-sub" style="color:#ef4444">↑ 9.6% (12m weakening)</div>
+  </div>
+  <div class="card">
+    <div class="card-label">52W High</div>
+    <div class="card-val">₹26,958.59</div>
+    <div class="card-sub" style="color:#ef4444">−13.0% below</div>
+  </div>
+  <div class="card">
+    <div class="card-label">52W Low</div>
+    <div class="card-val">₹21,098.03</div>
+    <div class="card-sub up">+11.1% above</div>
+  </div>
+</div>
+
+<!-- FII / DII CALLOUT -->
+<div class="callout callout-warn">
+  <h3>⚡ FII vs DII Institutional Flows — March 2026</h3>
+  <p>
+    <strong>FIIs selling aggressively:</strong> Foreign Institutional Investors net sold 
+    <strong style="color:#ef4444">₹10,414 Cr</strong> on Mar 23 alone, with cumulative March outflows of 
+    <strong style="color:#ef4444">₹83,028 Cr</strong>. However, 
+    <strong>DIIs are absorbing every rupee:</strong> Domestic Institutional Investors net bought 
+    <strong style="color:#10b981">₹12,034 Cr</strong> on the same day (cumulative: <strong style="color:#10b981">₹96,015 Cr</strong>).
+    Net result: DII buying is <em>outpacing</em> FII selling, providing a structural floor to the market. 
+    Sustained FII outflows (driven by USD strength, global risk-off, tariff fears) remain a headwind, 
+    but robust SIP-driven DII inflows are the key stabilising force. <strong>Watch the ₹22,000 support zone</strong> if FII pressure intensifies.
+  </p>
+</div>
+
+<!-- VIX COMMENT -->
+<div class="callout callout-warn">
+  <h3>📊 Volatility Regime Analysis</h3>
+  <p><span class='vix-elev'>🟠 India VIX VIX at 25.3 — Elevated volatility. Fear rising; institutional hedging active. Wider simulation bands expected.</span><br>
+  Blended daily σ = <strong>1.496%</strong> | Daily drift μ = <strong>+0.0356%</strong> (18-yr historical avg).
+  </p>
+</div>
+
+<!-- NIFTY MONTE CARLO CHART -->
+<div class="chart-box">
+  <h3>Monte Carlo Fan Chart — 10,000 Paths · 15 Trading Days</h3>
+  <div class="ch-sub">Shaded bands: 5th–95th percentile confidence envelope. Start: ₹23,442.25</div>
+  <div id="niftyFan" style="height:420px"></div>
+</div>
+
+<!-- NIFTY DISTRIBUTION -->
+<div class="chart-box">
+  <h3>Final Price Distribution (Day 15)</h3>
+  <div class="ch-sub">Histogram of 10,000 simulated closing prices at end of period</div>
+  <div id="niftyHist" style="height:340px"></div>
+</div>
+
+<!-- NIFTY PROBABILITIES -->
+<div class="chart-box">
+  <h3>🎯 Key Probability Metrics</h3>
+  <div class="prob-grid">
+    <div class="prob-card">
+      <div class="pval up">52.7%</div>
+      <div class="pdesc">P(above ₹23,442.25 start)</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#10b981">65.0%</div>
+      <div class="pdesc">P(above ₹23,000)</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#f59e0b">50.8%</div>
+      <div class="pdesc">P(above ₹23,500)</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#ef4444">12.2%</div>
+      <div class="pdesc">P(below ₹22,000 support)</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#a78bfa">23,528</div>
+      <div class="pdesc">Median price at Day 15</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#ef4444">21,390</div>
+      <div class="pdesc">P5 (Stress scenario)</div>
+    </div>
+  </div>
+</div>
+
+<hr class="sep">
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 2: GLOBAL INDICES
+════════════════════════════════════════════════════════════════ -->
+<div class="section-title">🌍 Global Indices — Monte Carlo Projections (21 Trading Days)</div>
+
+<!-- GLOBAL STAT CARDS ROW -->
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+  <div class="card">
+    <div class="card-label">🇺🇸 S&P 500 (SPX)</div>
+    <div class="card-val">$6,556.37</div>
+    <div class="card-sub dn">▼ 0.37% today &nbsp;|&nbsp; YTD: <span class="dn">-3.9%</span></div>
+    <div class="card-sub" style="margin-top:6px">VIX equiv: <strong style="color:#f59e0b">25.89</strong> &nbsp;|&nbsp; 52W: $5,245–$7,212</div>
+    <div class="card-sub" style="margin-top:4px;color:#a78bfa">P(>$6,700): <strong>41.6%</strong></div>
+  </div>
+  <div class="card">
+    <div class="card-label">🇺🇸 NASDAQ Comp. (IXIC)</div>
+    <div class="card-val">$21,761.89</div>
+    <div class="card-sub dn">▼ 0.84% today &nbsp;|&nbsp; YTD: <span class="dn">-7.8%</span></div>
+    <div class="card-sub" style="margin-top:6px">VIX equiv: <strong style="color:#f59e0b">25.89</strong> &nbsp;|&nbsp; 52W: $17,410–$23,938</div>
+    <div class="card-sub" style="margin-top:4px;color:#a78bfa">P(>$22,000): <strong>48.1%</strong></div>
+  </div>
+  <div class="card">
+    <div class="card-label">🇩🇪 DAX (DAX)</div>
+    <div class="card-val">€22,636.91</div>
+    <div class="card-sub dn">▼ 0.07% today &nbsp;|&nbsp; YTD: <span class="dn">-7.5%</span></div>
+    <div class="card-sub" style="margin-top:6px">VIX equiv: <strong style="color:#f59e0b">31.29</strong> &nbsp;|&nbsp; 52W: €18,110–€24,901</div>
+    <div class="card-sub" style="margin-top:4px;color:#a78bfa">P(>€23,000): <strong>43.9%</strong></div>
+  </div>
+  <div class="card">
+    <div class="card-label">🇬🇧 FTSE 100 (UKX)</div>
+    <div class="card-val">£9,965.16</div>
+    <div class="card-sub up">▲ 0.72% today &nbsp;|&nbsp; YTD: <span class="up">+9.8%</span></div>
+    <div class="card-sub" style="margin-top:6px">VIX equiv: <strong style="color:#f59e0b">10.96</strong> &nbsp;|&nbsp; 52W: £7,972–£10,962</div>
+    <div class="card-sub" style="margin-top:4px;color:#a78bfa">P(>£10,000): <strong>51.7%</strong></div>
+  </div>
+  <div class="card">
+    <div class="card-label">🇯🇵 NIKKEI 225 (NI225)</div>
+    <div class="card-val">¥53,749.62</div>
+    <div class="card-sub up">▲ 2.87% today &nbsp;|&nbsp; YTD: <span class="up">+2.3%</span></div>
+    <div class="card-sub" style="margin-top:6px">VIX equiv: <strong style="color:#f59e0b">36.35</strong> &nbsp;|&nbsp; 52W: ¥43,000–¥59,125</div>
+    <div class="card-sub" style="margin-top:4px;color:#a78bfa">P(>¥55,000): <strong>41.8%</strong></div>
+  </div>
+</div>
+
+<div class="global-grid">
+<div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:24px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+    <span style="font-size:28px">🇺🇸</span>
+    <div>
+      <div style="font-size:18px;font-weight:700">S&P 500 Monte Carlo</div>
+      <div style="font-size:12px;color:var(--txt3)">21 trading days · 10,000 sims · GBM</div>
+    </div>
+  </div>
+  <div class="callout callout-info" style="padding:12px 16px;margin-bottom:16px">
+    <p style="font-size:12.5px"><span class='vix-elev'>🟠 S&P 500 VIX at 25.9 — Elevated volatility. Fear rising; institutional hedging active. Wider simulation bands expected.</span></p>
+  </div>
+  <div id="spxFan" style="height:320px;margin-bottom:16px"></div>
+  <div id="spxHist" style="height:240px;margin-bottom:16px"></div>
+  <div class="prob-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="prob-card">
+      <div class="pval" style="color:#00d4ff;font-size:20px">41.6%</div>
+      <div class="pdesc">P(>$6,700)</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#10b981;font-size:20px">6,597</div>
+      <div class="pdesc">Median Day-21</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#ef4444;font-size:20px">5,831</div>
+      <div class="pdesc">P5 Stress</div>
+    </div>
+  </div>
+</div>
+<div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:24px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+    <span style="font-size:28px">🇺🇸</span>
+    <div>
+      <div style="font-size:18px;font-weight:700">NASDAQ Comp. Monte Carlo</div>
+      <div style="font-size:12px;color:var(--txt3)">21 trading days · 10,000 sims · GBM</div>
+    </div>
+  </div>
+  <div class="callout callout-info" style="padding:12px 16px;margin-bottom:16px">
+    <p style="font-size:12.5px"><span class='vix-elev'>🟠 NASDAQ Comp. VIX at 25.9 — Elevated volatility. Fear rising; institutional hedging active. Wider simulation bands expected.</span></p>
+  </div>
+  <div id="ndxFan" style="height:320px;margin-bottom:16px"></div>
+  <div id="ndxHist" style="height:240px;margin-bottom:16px"></div>
+  <div class="prob-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="prob-card">
+      <div class="pval" style="color:#7c3aed;font-size:20px">48.1%</div>
+      <div class="pdesc">P(>$22,000)</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#10b981;font-size:20px">21,913</div>
+      <div class="pdesc">Median Day-21</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#ef4444;font-size:20px">19,396</div>
+      <div class="pdesc">P5 Stress</div>
+    </div>
+  </div>
+</div>
+<div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:24px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+    <span style="font-size:28px">🇩🇪</span>
+    <div>
+      <div style="font-size:18px;font-weight:700">DAX Monte Carlo</div>
+      <div style="font-size:12px;color:var(--txt3)">21 trading days · 10,000 sims · GBM</div>
+    </div>
+  </div>
+  <div class="callout callout-info" style="padding:12px 16px;margin-bottom:16px">
+    <p style="font-size:12.5px"><span class='vix-elev'>🟠 DAX VIX at 31.3 — Elevated volatility. Fear rising; institutional hedging active. Wider simulation bands expected.</span></p>
+  </div>
+  <div id="daxFan" style="height:320px;margin-bottom:16px"></div>
+  <div id="daxHist" style="height:240px;margin-bottom:16px"></div>
+  <div class="prob-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="prob-card">
+      <div class="pval" style="color:#10b981;font-size:20px">43.9%</div>
+      <div class="pdesc">P(>€23,000)</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#10b981;font-size:20px">22,675</div>
+      <div class="pdesc">Median Day-21</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#ef4444;font-size:20px">19,539</div>
+      <div class="pdesc">P5 Stress</div>
+    </div>
+  </div>
+</div>
+<div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:24px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+    <span style="font-size:28px">🇬🇧</span>
+    <div>
+      <div style="font-size:18px;font-weight:700">FTSE 100 Monte Carlo</div>
+      <div style="font-size:12px;color:var(--txt3)">21 trading days · 10,000 sims · GBM</div>
+    </div>
+  </div>
+  <div class="callout callout-info" style="padding:12px 16px;margin-bottom:16px">
+    <p style="font-size:12.5px"><span class='vix-low'>🟢 FTSE 100 VIX at 11.0 — Extreme complacency. Markets pricing in near-zero risk; watch for mean reversion.</span></p>
+  </div>
+  <div id="ftseFan" style="height:320px;margin-bottom:16px"></div>
+  <div id="ftseHist" style="height:240px;margin-bottom:16px"></div>
+  <div class="prob-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="prob-card">
+      <div class="pval" style="color:#f59e0b;font-size:20px">51.7%</div>
+      <div class="pdesc">P(>£10,000)</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#10b981;font-size:20px">10,016</div>
+      <div class="pdesc">Median Day-21</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#ef4444;font-size:20px">9,507</div>
+      <div class="pdesc">P5 Stress</div>
+    </div>
+  </div>
+</div>
+<div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:24px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+    <span style="font-size:28px">🇯🇵</span>
+    <div>
+      <div style="font-size:18px;font-weight:700">NIKKEI 225 Monte Carlo</div>
+      <div style="font-size:12px;color:var(--txt3)">21 trading days · 10,000 sims · GBM</div>
+    </div>
+  </div>
+  <div class="callout callout-info" style="padding:12px 16px;margin-bottom:16px">
+    <p style="font-size:12.5px"><span class='vix-high'>🔴 NIKKEI 225 VIX at 36.4 — High-stress regime. Tail risk elevated; GBM paths show wide dispersion. Risk-off posture advised.</span></p>
+  </div>
+  <div id="nkFan" style="height:320px;margin-bottom:16px"></div>
+  <div id="nkHist" style="height:240px;margin-bottom:16px"></div>
+  <div class="prob-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="prob-card">
+      <div class="pval" style="color:#ef4444;font-size:20px">41.8%</div>
+      <div class="pdesc">P(>¥55,000)</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#10b981;font-size:20px">53,765</div>
+      <div class="pdesc">Median Day-21</div>
+    </div>
+    <div class="prob-card">
+      <div class="pval" style="color:#ef4444;font-size:20px">45,157</div>
+      <div class="pdesc">P5 Stress</div>
+    </div>
+  </div>
+</div>
+</div><!-- /global-grid -->
+
+</div><!-- /container -->
+
+<footer>
+  <div>⚠️ <strong>Disclaimer:</strong> This dashboard is for educational and informational purposes only. Monte Carlo simulations are probabilistic models — not predictions. Past performance does not guarantee future results.</div>
+  <div style="margin-top:8px">Data sources: Investing.com · NSE India · CBOE · Nikkei · BBC Markets · {DT_STR}</div>
+  <div style="margin-top:8px;color:#334155">GBM Model · RoSe Monte Carlo Engine</div>
+</footer>
+
+<script>
+// ── LIVE DATA ──────────────────────────────────────────────────────────────
+const DAYS_N = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const DAYS_G = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+
+const N_P5  = [23442.25, 22779.91, 23079.02, 22964.01, 22087.97, 22405.54, 21987.22, 21634.55, 21881.03, 21588.25, 21191.5, 21208.23, 21132.18, 21149.45, 20843.86, 21390.21];
+const N_P25 = [23442.25, 23146.06, 23382.64, 23134.16, 23231.4, 23669.07, 23215.75, 22885.02, 22798.83, 22390.97, 21761.59, 22154.22, 22076.1, 22263.23, 22262.61, 22638.92];
+const N_P50 = [23442.25, 23016.71, 22461.46, 22134.37, 22963.0, 23181.59, 23191.76, 23060.49, 22866.3, 23454.52, 24170.86, 23701.97, 23450.29, 23645.0, 23577.86, 23527.63];
+const N_P75 = [23442.25, 22724.79, 23076.01, 23059.77, 23569.27, 23589.22, 23573.95, 23572.76, 23970.29, 23850.59, 24431.0, 24268.28, 23826.12, 24242.89, 24577.2, 24485.74];
+const N_P95 = [23442.25, 24389.79, 24253.6, 24854.17, 24682.3, 24367.48, 24215.68, 24238.82, 24118.19, 23802.93, 24045.0, 24536.85, 24585.13, 24434.26, 25247.82, 25906.27];
+const N_SAMP= [[23442.25, 23298.21, 23254.24, 23503.84, 23644.04, 22526.24, 22414.65, 22569.55, 21955.2, 21438.0, 20948.3, 20428.02, 19910.45, 19523.84, 19413.89, 18915.46], [23442.25, 23487.46, 23969.38, 23750.92, 22907.18, 22327.39, 22099.46, 22132.94, 22038.22, 21788.95, 21681.2, 21512.83, 21299.82, 20937.07, 20520.16, 20257.23], [23442.25, 23486.22, 23903.33, 23994.15, 24190.25, 23593.43, 23142.59, 23170.97, 22804.65, 22398.66, 21588.12, 21247.66, 21327.78, 20950.6, 21138.86, 20568.22], [23442.25, 23435.3, 23444.45, 24141.42, 23530.04, 23707.42, 23197.2, 22323.96, 21664.55, 21226.56, 21573.97, 21300.76, 21233.6, 20872.34, 21069.1, 20729.73], [23442.25, 23785.34, 23703.98, 23734.72, 23370.36, 23336.87, 22765.15, 22681.72, 22927.31, 22762.58, 22154.65, 22051.54, 22021.48, 21682.5, 21351.14, 20881.42], [23442.25, 23561.06, 23270.76, 22952.95, 22458.86, 23452.88, 23082.88, 23016.17, 22898.02, 22807.51, 22614.64, 21996.76, 21676.06, 21235.01, 21199.95, 20989.21], [23442.25, 23806.14, 24245.27, 23542.07, 24191.92, 23691.3, 22484.77, 22399.91, 22113.05, 21929.47, 21343.68, 21261.11, 21017.64, 20851.3, 20604.32, 21072.05], [23442.25, 23407.7, 23117.83, 23081.53, 22809.78, 22293.7, 22745.25, 22139.74, 22159.05, 22430.4, 22626.34, 21879.69, 21785.61, 21472.51, 21062.04, 21180.3], [23442.25, 23541.66, 23727.16, 23802.63, 24229.95, 23845.8, 24058.48, 23546.24, 23402.67, 23371.11, 22603.49, 22575.58, 22349.45, 22028.8, 21576.6, 21270.22], [23442.25, 23382.86, 23222.8, 23110.2, 22634.68, 22562.19, 23010.43, 23308.8, 22807.8, 23016.39, 23062.77, 22921.38, 21391.85, 21337.25, 21452.93, 21343.4], [23442.25, 22779.91, 23079.02, 22964.01, 22087.97, 22405.54, 21987.22, 21634.55, 21881.03, 21588.25, 21191.5, 21208.23, 21132.18, 21149.45, 20843.86, 21390.21], [23442.25, 23009.61, 23009.35, 23042.74, 22485.11, 22209.79, 21447.43, 21872.2, 21718.46, 22149.02, 22942.57, 22172.12, 21600.45, 22025.64, 21680.73, 21441.62], [23442.25, 24300.34, 23962.09, 23928.98, 23395.61, 22815.41, 23098.09, 22670.86, 22268.69, 22341.29, 21653.48, 21367.41, 21511.98, 21657.49, 21373.75, 21507.12], [23442.25, 23010.19, 23071.35, 22275.53, 22593.72, 22754.29, 22761.69, 22341.59, 22078.98, 21612.43, 21990.92, 22433.13, 21753.81, 21410.63, 21248.74, 21556.63], [23442.25, 23419.76, 23529.42, 23477.27, 22971.27, 22573.27, 22281.34, 22394.05, 22281.6, 21970.97, 21351.76, 21414.14, 21955.65, 21693.33, 21409.26, 21605.49], [23442.25, 23471.81, 24366.74, 24762.77, 24990.62, 24911.54, 25285.5, 24757.79, 24372.67, 23720.42, 22846.96, 22448.98, 22225.11, 21763.5, 21864.98, 21644.55], [23442.25, 23516.55, 23338.93, 22926.84, 22481.66, 22561.23, 22626.17, 22162.33, 21597.74, 21677.92, 21859.96, 21542.8, 21777.81, 21791.23, 21875.3, 21682.97], [23442.25, 22917.85, 22518.65, 22169.4, 23021.52, 22696.0, 23401.66, 22969.93, 22872.83, 22891.82, 22300.72, 22551.42, 22219.23, 22468.96, 21742.13, 21723.97], [23442.25, 23207.7, 22869.12, 22540.26, 22173.78, 22002.01, 21531.97, 21507.25, 21592.23, 22170.55, 22126.17, 21933.95, 21875.43, 21941.7, 22146.58, 21765.99], [23442.25, 23151.59, 22883.95, 22707.51, 22404.6, 22216.94, 22139.01, 21846.22, 21529.85, 21530.6, 21785.42, 21948.66, 21511.09, 21761.97, 21730.4, 21808.97], [23442.25, 23960.59, 23818.84, 24039.0, 24244.39, 24092.5, 23587.31, 23397.37, 22603.33, 22171.05, 21786.9, 21999.21, 22501.46, 22030.61, 21758.48, 21837.35], [23442.25, 23429.44, 23025.12, 22944.3, 22857.92, 22941.31, 23010.02, 22077.87, 22459.52, 22500.94, 22172.6, 22144.04, 21902.02, 20945.83, 21399.08, 21879.03], [23442.25, 23583.28, 23834.64, 24112.4, 24028.14, 24006.11, 24054.71, 23676.77, 23321.14, 23467.45, 23150.57, 22936.11, 22951.75, 22726.06, 22156.0, 21916.8], [23442.25, 23590.63, 23718.68, 23155.92, 23115.8, 22810.11, 23287.71, 22712.26, 23326.76, 23222.23, 22789.14, 22673.11, 21898.88, 21894.03, 21980.76, 21950.57], [23442.25, 23130.13, 23197.72, 22824.34, 23098.83, 23032.98, 23512.97, 23399.73, 23152.22, 22675.1, 22943.35, 22594.77, 22903.72, 22111.76, 21950.61, 21983.58], [23442.25, 24066.65, 24008.28, 23637.79, 22962.24, 22842.75, 22887.75, 23223.81, 22964.37, 22870.01, 22870.12, 23133.81, 22329.3, 22011.9, 22226.39, 22015.29], [23442.25, 23260.65, 23567.01, 23582.96, 23338.67, 23583.41, 23222.91, 23395.12, 22520.92, 22547.94, 21962.18, 21157.76, 20948.07, 21729.06, 21994.9, 22045.88], [23442.25, 23588.66, 23499.82, 23399.09, 23354.71, 23273.76, 22786.39, 23107.77, 22732.77, 21907.19, 22142.39, 22028.38, 21922.06, 21670.37, 22029.05, 22081.9], [23442.25, 23531.17, 23337.43, 23382.02, 23408.56, 23466.63, 22914.66, 22917.83, 22155.86, 22201.88, 23043.05, 22715.74, 22447.51, 22733.33, 22454.14, 22115.55], [23442.25, 24179.22, 24101.37, 24110.35, 24115.58, 23971.32, 23813.84, 23877.26, 24231.72, 23247.17, 22620.5, 22752.37, 22223.04, 22103.59, 22146.69, 22140.64], [23442.25, 23506.35, 23479.52, 23016.18, 23499.51, 23670.75, 23516.32, 23561.46, 23942.2, 23712.02, 23051.09, 22886.61, 23051.76, 22333.1, 22264.74, 22160.9], [23442.25, 23075.58, 23162.21, 23592.52, 23278.18, 22751.87, 22532.62, 22242.61, 22244.77, 22452.6, 22672.92, 22630.82, 22626.44, 22098.41, 22394.57, 22184.03], [23442.25, 23588.74, 23806.07, 24226.15, 24131.66, 24334.8, 23964.15, 23810.16, 23768.78, 24063.07, 23353.72, 22840.08, 22578.02, 22715.26, 21995.45, 22210.68], [23442.25, 23358.9, 23203.65, 23382.59, 23511.68, 23282.7, 23273.3, 23112.7, 23531.19, 23347.06, 23376.85, 23301.6, 23376.17, 22948.86, 22288.67, 22232.75], [23442.25, 23500.88, 23282.91, 24013.9, 24057.61, 24022.51, 23740.51, 23432.34, 23501.55, 23567.84, 23534.98, 22782.51, 22778.01, 22728.71, 22674.7, 22254.62], [23442.25, 23775.61, 23736.79, 24483.32, 23949.67, 24012.26, 23702.19, 23302.47, 22883.9, 22567.13, 22189.27, 22061.19, 22359.71, 22267.62, 22548.5, 22282.71], [23442.25, 23670.14, 23769.78, 23631.97, 24500.98, 24068.45, 23392.51, 23126.2, 23386.26, 22920.46, 23300.77, 23362.68, 22732.33, 22461.79, 22321.32, 22316.6], [23442.25, 23249.91, 23265.74, 23313.68, 23767.55, 23411.6, 23610.09, 23435.14, 23555.68, 24119.28, 23903.5, 23908.7, 23729.44, 22902.28, 23125.34, 22342.96], [23442.25, 23166.69, 22971.23, 23436.43, 23324.2, 22745.48, 22638.15, 22796.37, 22833.75, 23070.09, 22958.54, 22937.76, 23284.22, 22812.45, 22349.79, 22368.93], [23442.25, 23330.47, 22960.28, 22432.16, 22352.61, 22456.39, 22552.59, 22147.13, 22142.56, 22181.09, 22150.21, 22317.93, 22824.58, 22948.05, 22182.9, 22391.5], [23442.25, 23672.23, 23363.28, 23029.09, 22930.04, 22928.85, 22904.49, 22474.31, 22374.53, 22701.2, 22840.52, 22977.32, 22723.41, 22633.52, 22219.83, 22415.32], [23442.25, 22966.99, 22578.47, 22138.84, 21396.6, 21274.0, 21233.27, 21664.46, 21782.71, 21686.56, 22275.37, 22299.37, 22805.1, 22823.16, 22671.37, 22441.33], [23442.25, 22964.51, 23153.7, 22737.05, 22637.03, 22658.29, 22644.73, 23485.1, 23752.07, 23669.45, 23265.46, 23229.58, 22905.53, 22564.83, 22793.83, 22465.73], [23442.25, 23621.41, 23006.44, 22710.97, 22585.0, 22598.45, 23019.6, 23732.26, 23497.78, 23264.95, 23556.39, 23446.27, 22896.49, 22765.31, 22825.23, 22493.39], [23442.25, 23669.96, 23087.55, 23240.84, 23307.88, 23367.08, 23648.27, 23978.35, 23969.07, 23979.71, 23781.2, 23531.12, 23135.7, 22873.07, 22835.18, 22515.75], [23442.25, 23052.62, 23301.48, 23433.18, 23436.53, 22996.23, 23184.38, 22750.41, 22798.75, 22375.04, 22233.14, 22063.33, 22540.21, 22536.03, 22857.63, 22537.07], [23442.25, 23089.41, 22834.26, 22550.45, 22393.03, 22668.27, 22724.8, 22545.7, 22575.87, 22769.96, 22489.75, 22174.5, 22300.8, 22243.82, 22712.1, 22558.19], [23442.25, 23669.99, 23573.68, 23181.52, 22919.96, 22313.66, 22400.07, 22276.93, 21995.19, 22035.83, 22286.05, 22218.41, 22660.19, 22219.43, 22366.08, 22577.72], [23442.25, 23153.24, 22893.49, 23046.02, 22580.58, 22858.57, 22845.81, 22988.22, 22712.36, 23007.36, 23190.29, 23070.23, 23404.46, 22496.92, 22624.7, 22593.85], [23442.25, 22796.39, 23539.54, 23142.84, 23448.91, 23131.69, 22926.27, 22402.15, 22669.53, 22622.98, 22677.37, 23287.19, 23390.39, 23455.98, 23272.67, 22617.14], [23442.25, 23146.06, 23382.64, 23134.16, 23231.4, 23669.07, 23215.75, 22885.02, 22798.83, 22390.97, 21761.59, 22154.22, 22076.1, 22263.23, 22262.61, 22638.92], [23442.25, 23355.34, 23320.6, 23194.18, 23317.88, 23608.8, 23825.54, 23820.67, 23513.51, 23167.82, 22844.85, 22609.69, 22536.65, 22891.65, 23150.53, 22657.5], [23442.25, 22527.6, 22557.95, 23038.34, 22860.18, 22932.71, 22647.13, 22486.66, 22588.34, 22193.33, 22592.03, 21958.2, 22069.68, 21913.37, 22412.43, 22674.83], [23442.25, 23498.11, 22631.85, 23541.91, 22830.53, 23116.36, 23739.04, 24386.95, 24370.37, 24600.61, 24715.47, 23876.64, 23782.25, 23367.37, 23323.51, 22691.39], [23442.25, 22867.25, 22769.21, 22711.83, 22990.75, 23247.77, 23543.16, 23329.8, 23205.85, 23152.68, 22819.78, 22745.47, 22589.96, 22604.21, 22745.65, 22713.68], [23442.25, 23929.33, 23751.99, 23757.19, 23362.98, 23435.36, 22607.77, 22374.22, 22226.05, 22803.89, 23142.19, 23096.1, 23218.8, 22885.16, 23042.75, 22730.38], [23442.25, 23158.12, 23496.08, 23303.39, 23284.6, 23552.79, 23304.98, 23208.5, 22583.53, 22226.23, 22043.66, 22186.6, 22591.75, 22591.02, 22685.05, 22747.67], [23442.25, 23115.55, 22951.13, 23135.82, 23141.09, 23269.35, 23458.56, 24011.35, 23580.46, 23691.02, 22951.24, 23175.34, 22433.77, 22828.08, 22679.54, 22769.01], [23442.25, 23273.41, 23201.15, 22982.23, 23090.93, 23257.09, 23644.18, 23774.94, 23811.89, 23551.43, 23421.42, 23360.12, 23709.86, 23278.86, 23098.11, 22782.48], [23442.25, 23039.05, 22703.14, 23063.64, 23486.73, 23446.52, 23438.91, 23634.81, 23659.8, 23810.3, 23327.07, 23137.59, 23089.44, 22899.06, 22707.3, 22799.8], [23442.25, 23172.46, 23430.98, 22952.61, 23120.7, 23052.47, 22780.38, 22798.88, 23158.91, 23356.08, 23520.49, 23072.99, 23098.51, 22742.45, 22712.73, 22813.86], [23442.25, 23938.59, 23882.97, 24092.84, 23374.82, 23280.44, 23191.25, 23663.39, 22982.76, 22462.91, 22704.11, 22881.66, 22463.0, 22608.48, 22843.69, 22838.05], [23442.25, 23160.79, 23212.77, 23094.59, 22740.41, 22749.68, 22963.22, 23001.21, 22532.61, 22879.52, 22467.88, 22462.29, 22322.87, 22537.75, 22789.89, 22859.28], [23442.25, 23499.11, 22944.79, 23032.55, 23170.49, 23367.64, 23196.54, 23147.67, 22997.56, 23049.85, 22762.29, 22938.43, 22561.86, 22594.59, 22476.27, 22877.36], [23442.25, 23959.42, 24226.19, 24487.93, 24528.81, 24696.67, 24491.51, 24347.7, 23991.57, 24055.29, 23594.39, 23613.74, 23485.72, 23980.52, 23276.67, 22895.38], [23442.25, 23651.81, 23735.77, 23861.91, 23484.51, 23454.9, 23130.36, 23139.3, 23711.0, 23715.97, 24104.07, 23668.72, 23435.12, 23443.85, 22931.76, 22909.94], [23442.25, 23127.62, 22947.63, 23138.55, 23140.31, 22985.5, 23340.99, 23174.98, 22869.08, 23128.56, 23255.81, 23225.41, 23515.58, 23589.55, 23654.21, 22929.21], [23442.25, 23713.68, 23907.85, 23774.84, 23624.81, 23689.64, 23402.23, 23094.1, 22960.99, 23363.7, 23272.33, 23599.89, 23057.31, 22509.03, 23108.84, 22949.63], [23442.25, 24234.99, 23946.19, 24228.71, 24152.52, 24163.58, 24560.93, 24827.88, 24907.83, 24974.65, 24431.48, 23929.25, 23512.34, 23505.04, 22897.32, 22964.78], [23442.25, 23688.55, 24185.4, 24427.14, 24747.43, 24771.25, 24363.61, 24607.2, 24800.15, 24342.86, 24615.33, 24177.61, 23776.52, 23416.94, 23306.55, 22984.42], [23442.25, 23619.14, 23525.73, 23103.58, 22730.58, 22894.65, 22977.04, 23112.08, 23381.4, 23521.74, 24067.48, 23818.53, 24004.97, 23825.45, 23763.05, 23000.22], [23442.25, 23730.47, 23247.53, 23346.65, 23169.76, 23235.83, 22825.19, 22792.62, 22964.28, 23142.89, 22878.65, 23365.04, 23672.46, 23425.98, 23208.51, 23020.77], [23442.25, 23272.93, 23514.95, 23802.08, 23741.09, 23865.34, 24081.65, 24327.5, 23956.4, 23811.94, 23182.33, 22853.46, 23081.34, 22954.98, 23063.47, 23037.11], [23442.25, 23753.88, 24117.95, 24033.89, 24380.07, 24462.44, 23629.69, 24051.09, 23495.22, 23016.4, 22849.38, 22761.99, 23256.08, 23344.67, 23425.06, 23055.51], [23442.25, 23599.31, 23987.88, 23816.69, 24304.6, 24377.99, 24321.05, 24147.08, 24605.16, 24745.54, 24908.9, 24369.82, 24354.38, 23996.89, 23715.04, 23072.31], [23442.25, 23192.74, 23195.4, 23143.41, 23486.9, 23892.63, 24183.4, 24361.93, 24452.22, 24344.07, 23674.46, 23883.13, 23420.99, 23445.66, 23316.24, 23092.07], [23442.25, 23873.42, 24327.09, 24297.23, 24368.5, 23711.95, 24121.29, 23479.22, 23661.52, 23502.62, 22969.38, 22855.17, 22250.12, 22505.46, 23114.71, 23107.8], [23442.25, 23056.62, 23321.95, 23105.84, 22502.98, 22249.05, 22264.64, 22594.1, 22679.95, 22421.23, 21980.07, 22077.28, 22681.21, 22888.75, 22722.35, 23128.24], [23442.25, 23477.7, 23427.47, 23041.92, 22592.76, 22906.39, 23109.54, 23018.75, 23175.26, 23025.72, 23215.29, 23259.67, 23103.24, 22749.19, 22587.05, 23145.38], [23442.25, 23077.32, 22845.68, 23008.95, 23287.57, 22970.93, 23004.13, 21988.64, 22221.66, 21979.96, 22108.65, 21837.42, 22424.09, 22652.18, 22580.78, 23161.58]];
+const N_HMIDS  = [19009.8, 19198.47, 19387.14, 19575.81, 19764.48, 19953.15, 20141.82, 20330.5, 20519.17, 20707.84, 20896.51, 21085.18, 21273.85, 21462.52, 21651.19, 21839.87, 22028.54, 22217.21, 22405.88, 22594.55, 22783.22, 22971.89, 23160.56, 23349.24, 23537.91, 23726.58, 23915.25, 24103.92, 24292.59, 24481.26, 24669.93, 24858.61, 25047.28, 25235.95, 25424.62, 25613.29, 25801.96, 25990.63, 26179.3, 26367.98, 26556.65, 26745.32, 26933.99, 27122.66, 27311.33, 27500.0, 27688.67, 27877.35, 28066.02, 28254.69, 28443.36, 28632.03, 28820.7, 29009.37, 29198.05, 29386.72, 29575.39, 29764.06, 29952.73, 30141.4];
+const N_HCOUNTS= [1, 0, 3, 3, 7, 13, 16, 31, 38, 59, 80, 98, 122, 182, 219, 260, 284, 377, 369, 481, 509, 526, 534, 521, 551, 567, 494, 517, 424, 430, 356, 323, 294, 250, 223, 179, 148, 136, 85, 74, 54, 46, 39, 15, 20, 14, 7, 8, 3, 3, 2, 1, 1, 1, 0, 1, 0, 0, 0, 1];
+
+
+const SPX_P5  = [6556.37, 6536.53, 6542.32, 6494.9, 6473.21, 6470.72, 6378.09, 6211.02, 6158.84, 6038.97, 6060.61, 6131.31, 6071.51, 6092.84, 6133.66, 6195.87, 6146.75, 6193.43, 6140.38, 6056.08, 5907.39, 5830.9];
+const SPX_P25 = [6556.37, 6574.33, 6463.48, 6545.44, 6650.62, 6677.41, 6661.79, 6484.97, 6507.0, 6492.62, 6452.11, 6429.5, 6546.58, 6546.32, 6593.01, 6272.21, 6389.36, 6592.82, 6626.86, 6595.45, 6504.65, 6257.36];
+const SPX_P50 = [6556.37, 6518.81, 6647.86, 6674.36, 6594.93, 6690.02, 6701.98, 6607.23, 6565.96, 6524.25, 6452.59, 6469.65, 6470.19, 6442.16, 6614.28, 6596.05, 6489.78, 6266.06, 6466.34, 6571.46, 6555.02, 6596.98];
+const SPX_P75 = [6556.37, 6550.7, 6686.71, 6789.96, 6761.21, 6798.28, 6712.15, 6757.95, 6830.5, 6975.6, 6960.76, 7057.17, 6987.23, 6932.9, 6922.14, 6721.47, 6900.37, 6821.76, 6888.55, 6836.2, 6883.92, 6933.14];
+const SPX_P95 = [6556.37, 6830.18, 6745.81, 6559.25, 6511.47, 6426.66, 6507.35, 6721.56, 6818.9, 6813.83, 6812.51, 6926.8, 6888.75, 6961.37, 7036.03, 7058.69, 7238.94, 7441.58, 7361.35, 7253.11, 7342.04, 7461.53];
+const SPX_SAMP= [[6556.37, 6530.0, 6440.36, 6484.41, 6359.85, 6174.47, 6033.28, 5898.57, 5684.28, 5576.85, 5491.46, 5419.81, 5439.32, 5242.94, 5182.8, 5089.58, 4984.01, 5010.7, 4968.67, 4994.33, 5064.48, 4928.66], [6556.37, 6708.65, 6608.57, 6437.32, 6457.04, 6424.37, 6462.86, 6486.76, 6422.47, 6267.22, 6158.28, 6002.29, 5905.15, 5749.61, 5793.63, 5786.99, 5596.3, 5671.78, 5476.81, 5566.13, 5522.79, 5427.33], [6556.37, 6550.88, 6571.57, 6571.68, 6432.29, 6179.07, 6347.5, 6275.57, 6299.63, 6378.54, 6511.09, 6450.64, 6316.1, 6140.74, 6038.03, 6075.14, 6033.0, 6041.58, 6017.52, 5833.7, 5680.57, 5546.5], [6556.37, 6568.23, 6605.05, 6565.89, 6483.98, 6452.61, 6375.62, 6343.75, 6284.58, 6149.41, 6128.5, 6125.2, 6157.78, 6146.16, 6153.87, 6064.73, 6024.22, 5837.44, 5783.54, 5695.01, 5683.63, 5625.22], [6556.37, 6639.68, 6776.88, 6607.28, 6682.79, 6461.96, 6534.01, 6437.73, 6153.04, 6138.29, 5999.81, 5722.48, 5758.41, 5845.2, 5956.56, 6060.16, 5948.26, 5789.75, 5729.2, 5858.53, 5834.14, 5670.86], [6556.37, 6541.71, 6318.74, 6245.92, 6188.26, 6359.11, 6439.34, 6542.93, 6321.64, 6087.73, 6061.35, 6082.13, 6278.58, 6285.72, 6153.85, 6174.64, 6251.13, 6247.55, 6170.9, 5919.7, 5796.4, 5703.45], [6556.37, 6572.33, 6473.86, 6390.97, 6343.88, 6547.71, 6642.21, 6607.96, 6274.44, 6266.69, 6241.58, 6119.6, 5978.71, 6048.94, 6104.98, 6027.6, 5976.42, 6008.16, 5933.67, 5790.37, 5754.0, 5735.43], [6556.37, 6419.61, 6675.32, 6576.51, 6533.02, 6548.97, 6475.84, 6394.29, 6288.2, 6279.83, 6146.22, 6214.53, 6253.77, 6201.59, 6036.91, 5867.64, 5818.6, 5833.87, 5586.61, 5616.77, 5740.67, 5765.61], [6556.37, 6585.04, 6415.79, 6249.17, 6247.94, 6152.58, 6119.72, 6249.31, 6044.72, 6099.12, 6102.97, 5941.9, 5918.07, 5867.57, 5951.45, 5935.87, 5909.18, 5813.39, 5870.42, 5702.34, 5794.18, 5790.31], [6556.37, 6647.28, 6559.87, 6507.43, 6544.63, 6338.28, 6322.66, 6278.57, 6252.21, 6053.65, 6153.88, 6237.78, 6166.22, 6120.59, 6021.92, 5926.44, 5890.33, 5950.43, 6148.53, 5962.28, 5913.15, 5811.53], [6556.37, 6536.53, 6542.32, 6494.9, 6473.21, 6470.72, 6378.09, 6211.02, 6158.84, 6038.97, 6060.61, 6131.31, 6071.51, 6092.84, 6133.66, 6195.87, 6146.75, 6193.43, 6140.38, 6056.08, 5907.39, 5830.9], [6556.37, 6381.42, 6422.15, 6347.91, 6301.52, 6289.25, 6206.44, 6258.74, 6289.4, 6366.42, 6279.88, 6095.38, 5990.35, 6005.12, 5914.56, 6022.7, 5873.21, 5950.28, 5790.03, 5939.54, 5946.78, 5852.0], [6556.37, 6614.7, 6449.29, 6322.29, 6301.89, 6424.08, 6280.82, 6292.62, 6246.73, 6104.11, 6000.69, 5979.74, 5938.58, 5967.91, 5921.53, 5907.53, 5928.49, 5973.9, 5956.18, 5986.91, 6109.89, 5868.9], [6556.37, 6382.42, 6192.71, 6225.65, 6194.76, 6009.86, 5797.41, 5789.48, 5858.92, 5820.97, 5835.29, 5924.48, 5895.13, 5689.77, 5745.47, 5632.33, 5557.72, 5600.8, 5582.07, 5591.77, 5765.22, 5882.66], [6556.37, 6531.9, 6450.57, 6407.25, 6502.71, 6674.27, 6713.87, 6555.66, 6757.81, 6792.98, 6860.76, 6926.87, 6743.63, 6600.17, 6339.79, 6184.51, 6081.92, 5991.45, 5950.1, 5989.9, 6045.41, 5897.93], [6556.37, 6529.29, 6493.29, 6583.85, 6387.66, 6325.28, 6267.37, 6339.08, 6287.94, 6429.52, 6259.94, 6197.62, 6129.6, 6009.38, 5982.28, 5954.3, 5787.73, 5849.39, 5982.25, 5995.19, 6014.39, 5915.76], [6556.37, 6527.65, 6541.37, 6368.97, 6402.56, 6332.08, 6304.46, 6163.54, 6310.63, 6126.71, 6181.04, 6101.96, 5902.92, 5963.56, 5916.38, 5826.44, 5894.9, 5695.05, 5844.8, 5882.09, 5874.98, 5930.6], [6556.37, 6564.29, 6542.01, 6436.97, 6357.49, 6351.46, 6370.73, 6454.82, 6291.36, 6184.82, 6070.94, 6036.1, 5967.66, 5977.05, 5905.75, 5922.19, 5939.96, 5909.32, 5889.45, 6007.13, 6021.61, 5945.92], [6556.37, 6645.75, 6500.47, 6580.02, 6554.79, 6546.88, 6490.14, 6391.74, 6422.38, 6202.91, 6322.72, 6282.88, 6320.0, 6383.7, 6238.06, 5956.0, 5890.74, 5928.74, 5837.66, 5915.9, 6006.06, 5960.6], [6556.37, 6392.67, 6342.93, 6211.8, 6176.63, 6154.97, 6019.78, 6020.01, 6064.91, 6028.09, 6045.87, 6023.68, 5961.37, 5994.25, 5967.09, 5953.96, 5954.85, 5868.31, 5884.48, 5790.15, 5900.5, 5974.45], [6556.37, 6626.03, 6694.18, 6608.23, 6519.17, 6569.82, 6464.62, 6569.28, 6625.8, 6377.25, 6451.67, 6266.1, 6209.73, 6196.34, 6068.43, 6044.98, 6062.51, 6227.86, 6209.15, 6089.75, 5933.75, 5984.63], [6556.37, 6484.58, 6390.33, 6396.56, 6272.44, 6372.19, 6233.51, 6167.35, 6048.1, 6133.41, 6138.23, 6148.18, 6019.75, 6051.13, 6076.68, 6033.83, 5975.07, 6075.72, 6158.48, 6165.35, 6300.97, 5997.13], [6556.37, 6316.06, 6171.14, 6172.31, 6082.58, 6230.51, 6283.99, 6209.51, 6104.86, 6003.48, 6013.65, 5839.66, 5838.41, 5897.82, 5976.63, 6066.97, 5989.49, 5932.08, 5806.89, 5851.11, 5925.4, 6009.68], [6556.37, 6524.64, 6489.94, 6459.86, 6475.73, 6434.35, 6554.18, 6559.54, 6534.37, 6490.58, 6371.27, 6432.85, 6392.58, 6475.22, 6394.9, 6240.55, 6287.9, 6072.29, 5911.77, 6043.34, 5958.94, 6022.26], [6556.37, 6505.53, 6475.15, 6334.0, 6434.6, 6455.6, 6372.47, 6240.2, 6164.78, 6073.14, 5898.26, 5781.21, 5860.27, 5923.07, 6058.47, 5894.16, 5936.2, 6026.71, 5957.28, 5921.95, 5804.79, 6032.39], [6556.37, 6595.94, 6552.52, 6596.77, 6579.73, 6674.94, 6578.55, 6587.97, 6359.51, 6202.4, 6239.17, 6298.07, 6336.89, 6250.4, 6106.69, 6199.82, 6213.28, 6074.14, 6004.52, 5850.19, 5937.54, 6043.4], [6556.37, 6476.38, 6439.47, 6443.69, 6433.81, 6363.9, 6429.87, 6226.89, 6264.43, 6373.64, 6261.51, 6301.25, 6251.89, 6152.01, 6255.57, 6420.21, 6227.12, 6215.45, 6130.33, 6068.86, 5986.8, 6051.85], [6556.37, 6636.44, 6622.05, 6446.43, 6370.25, 6442.17, 6533.63, 6430.75, 6396.99, 6480.67, 6437.84, 6529.85, 6360.62, 6212.74, 6199.35, 6149.37, 6040.43, 5976.04, 6060.71, 5890.23, 5964.34, 6063.24], [6556.37, 6548.58, 6426.67, 6341.66, 6305.07, 6067.82, 6149.86, 6001.67, 5849.83, 6021.08, 6097.3, 6116.98, 6054.54, 6123.2, 6220.22, 6146.36, 6257.32, 6230.47, 6203.14, 6195.09, 6256.19, 6073.3], [6556.37, 6512.22, 6358.25, 6218.87, 6234.02, 6410.9, 6428.0, 6485.13, 6542.9, 6411.63, 6255.32, 6120.12, 6115.17, 6111.01, 6096.04, 5919.08, 6117.6, 6091.66, 6060.81, 6065.03, 5979.21, 6085.52], [6556.37, 6605.91, 6764.05, 6698.47, 6421.06, 6406.73, 6381.56, 6613.93, 6619.37, 6477.83, 6445.58, 6483.67, 6563.47, 6352.97, 6223.24, 6271.87, 6137.76, 6130.29, 6239.49, 6245.48, 6249.85, 6093.34], [6556.37, 6452.65, 6478.19, 6596.6, 6549.98, 6427.56, 6388.5, 6174.96, 6289.48, 6304.08, 6214.18, 6112.06, 6093.49, 6039.3, 6340.31, 6290.43, 6269.63, 6303.56, 6275.98, 6313.33, 6215.04, 6103.69], [6556.37, 6506.02, 6254.14, 6219.08, 6355.85, 6382.77, 6366.97, 6356.73, 6452.29, 6243.02, 6394.9, 6406.5, 6382.38, 6324.38, 6306.59, 6170.19, 6224.9, 6146.84, 6144.14, 6095.0, 5956.66, 6114.13], [6556.37, 6461.97, 6392.3, 6338.14, 6298.5, 6129.04, 5984.2, 6033.96, 6075.31, 5994.06, 5955.72, 5893.21, 5827.67, 5900.75, 6005.88, 5838.35, 5940.22, 6043.66, 5994.96, 5960.33, 6143.81, 6123.6], [6556.37, 6508.66, 6328.87, 6267.72, 6352.19, 6502.21, 6624.72, 6757.04, 6667.27, 6591.77, 6531.8, 6593.1, 6628.71, 6641.7, 6580.18, 6437.94, 6413.62, 6355.7, 6198.12, 6123.25, 6206.42, 6131.83], [6556.37, 6583.62, 6555.84, 6417.06, 6265.54, 6253.31, 6352.72, 6360.93, 6357.21, 6359.42, 6345.94, 6255.35, 6343.47, 6248.39, 6193.6, 6075.06, 6215.82, 6096.68, 6042.13, 6074.49, 6158.28, 6142.81], [6556.37, 6609.68, 6739.46, 6827.4, 6757.02, 6775.6, 6643.24, 6626.58, 6672.58, 6612.17, 6551.37, 6308.81, 6241.52, 6223.26, 6348.39, 6307.02, 6367.3, 6117.35, 6013.15, 6073.15, 6126.32, 6151.78], [6556.37, 6588.3, 6656.47, 6736.11, 6734.28, 6835.82, 6825.75, 6681.39, 6598.74, 6718.73, 6594.67, 6672.67, 6727.99, 6688.72, 6546.32, 6727.47, 6610.21, 6489.44, 6377.92, 6256.02, 6357.65, 6160.34], [6556.37, 6647.85, 6759.54, 6851.53, 6784.93, 6568.56, 6541.48, 6496.02, 6520.22, 6580.02, 6290.06, 6285.27, 6381.01, 6420.17, 6433.37, 6368.76, 6289.28, 6392.57, 6387.19, 6327.58, 6213.84, 6168.1], [6556.37, 6557.85, 6714.76, 6686.34, 6707.75, 6654.82, 6340.15, 6305.39, 6314.76, 6319.67, 6397.17, 6168.23, 6223.13, 6224.01, 6400.53, 6348.63, 6395.92, 6356.23, 6339.69, 6266.3, 6053.66, 6176.26], [6556.37, 6435.64, 6429.35, 6404.5, 6503.49, 6633.36, 6443.22, 6529.91, 6599.16, 6513.23, 6453.52, 6462.53, 6521.78, 6491.22, 6387.7, 6377.85, 6227.48, 6143.3, 6162.14, 6316.05, 6324.24, 6183.01], [6556.37, 6709.37, 6765.19, 6739.44, 6843.11, 6695.29, 6797.51, 6544.64, 6615.17, 6639.09, 6629.55, 6442.01, 6425.82, 6431.64, 6452.02, 6423.76, 6416.02, 6322.91, 6300.04, 6510.8, 6419.9, 6189.69], [6556.37, 6733.79, 6783.6, 6887.59, 6718.62, 6725.45, 6548.81, 6570.52, 6429.46, 6430.84, 6345.85, 6237.01, 6185.64, 6256.08, 6271.76, 6314.04, 6343.79, 6503.81, 6342.36, 6350.28, 6410.94, 6198.33], [6556.37, 6665.72, 6647.32, 6536.0, 6339.51, 6330.56, 6335.0, 6361.22, 6363.41, 6395.17, 6472.35, 6458.53, 6477.67, 6404.71, 6298.23, 6142.98, 6233.09, 6227.88, 6223.51, 6193.84, 6210.61, 6205.59], [6556.37, 6565.75, 6559.71, 6532.03, 6473.05, 6526.61, 6639.28, 6635.73, 6681.43, 6749.79, 6611.31, 6570.92, 6575.36, 6650.94, 6600.0, 6697.22, 6724.73, 6435.0, 6483.83, 6447.32, 6400.68, 6212.36], [6556.37, 6568.16, 6524.35, 6396.75, 6280.87, 6218.36, 6257.27, 6199.23, 6385.58, 6432.05, 6330.56, 6366.77, 6332.41, 6164.25, 6041.71, 6077.14, 6198.23, 6236.11, 6171.36, 6290.87, 6357.57, 6220.38], [6556.37, 6498.47, 6546.51, 6562.17, 6363.25, 6241.87, 6039.64, 6089.72, 6043.82, 6174.16, 6219.68, 6208.94, 6151.85, 6131.89, 6146.26, 6133.9, 6070.63, 6209.98, 6330.55, 6397.42, 6268.15, 6228.14], [6556.37, 6454.74, 6636.34, 6641.29, 6838.33, 6838.72, 6718.26, 6692.63, 6625.41, 6612.71, 6758.52, 6674.79, 6697.49, 6799.51, 6786.79, 6670.2, 6550.0, 6477.58, 6336.6, 6260.0, 6193.33, 6235.43], [6556.37, 6687.72, 6689.13, 6833.34, 6806.95, 6868.59, 6857.54, 6564.59, 6593.76, 6566.56, 6521.43, 6434.28, 6378.36, 6387.0, 6474.69, 6211.02, 6075.43, 6287.59, 6508.22, 6335.93, 6233.3, 6241.79], [6556.37, 6405.43, 6399.13, 6330.69, 6399.21, 6299.74, 6313.18, 6156.28, 5992.56, 5955.23, 6055.13, 6062.65, 6121.81, 6169.49, 6103.81, 6086.35, 6059.58, 5954.27, 6052.74, 6124.01, 6239.42, 6250.65], [6556.37, 6574.33, 6463.48, 6545.44, 6650.62, 6677.41, 6661.79, 6484.97, 6507.0, 6492.62, 6452.11, 6429.5, 6546.58, 6546.32, 6593.01, 6272.21, 6389.36, 6592.82, 6626.86, 6595.45, 6504.65, 6257.36], [6556.37, 6592.14, 6565.84, 6405.24, 6289.39, 6229.42, 6270.25, 6352.19, 6306.86, 6352.27, 6234.23, 6162.16, 6176.25, 6142.5, 6181.98, 6104.76, 6269.38, 6173.99, 6325.09, 6157.19, 6160.25, 6264.43], [6556.37, 6645.82, 6605.24, 6527.78, 6488.34, 6351.77, 6324.75, 6306.75, 6351.36, 6107.16, 6147.86, 5986.17, 5841.19, 5894.47, 6002.85, 6131.84, 6096.99, 5939.03, 6014.91, 6087.1, 6139.36, 6271.59], [6556.37, 6359.15, 6326.52, 6245.73, 6173.7, 6328.17, 6391.08, 6471.56, 6308.99, 6429.78, 6372.86, 6439.59, 6472.73, 6432.21, 6319.7, 6324.93, 6308.54, 6308.51, 6136.44, 6270.64, 6253.67, 6280.1], [6556.37, 6435.17, 6686.04, 6372.97, 6314.97, 6315.91, 6542.9, 6539.67, 6684.36, 6708.17, 6738.53, 6979.58, 6931.6, 6897.1, 7146.19, 7221.35, 7020.67, 6947.92, 7063.41, 6645.15, 6502.38, 6288.62], [6556.37, 6560.12, 6432.83, 6333.45, 6220.63, 6185.16, 6367.69, 6423.54, 6443.55, 6341.76, 6363.81, 6436.15, 6604.36, 6451.62, 6417.71, 6536.27, 6698.77, 6485.52, 6415.32, 6421.72, 6299.75, 6295.43], [6556.37, 6721.27, 6558.52, 6580.3, 6445.85, 6431.76, 6420.98, 6613.28, 6440.86, 6623.78, 6551.17, 6522.92, 6359.09, 6283.13, 6370.52, 6375.37, 6439.78, 6441.81, 6310.53, 6242.83, 6179.98, 6301.34], [6556.37, 6533.08, 6581.09, 6636.29, 6718.41, 6621.99, 6566.86, 6611.61, 6532.49, 6502.31, 6553.39, 6486.09, 6495.76, 6604.67, 6600.42, 6648.74, 6539.86, 6526.07, 6431.18, 6498.18, 6462.34, 6308.95], [6556.37, 6496.4, 6548.45, 6482.89, 6588.82, 6564.97, 6525.87, 6528.81, 6475.34, 6354.81, 6396.83, 6402.31, 6345.04, 6381.58, 6367.92, 6433.95, 6439.09, 6468.64, 6383.23, 6516.59, 6466.8, 6315.71], [6556.37, 6534.27, 6487.96, 6504.58, 6379.47, 6409.54, 6366.42, 6465.35, 6399.21, 6385.43, 6317.98, 6354.19, 6218.17, 6051.16, 6233.32, 6141.39, 6187.52, 6049.55, 6129.04, 6132.22, 6294.49, 6325.6]];
+const SPX_HM  = [4959.22, 5020.34, 5081.45, 5142.57, 5203.69, 5264.81, 5325.93, 5387.05, 5448.16, 5509.28, 5570.4, 5631.52, 5692.64, 5753.76, 5814.87, 5875.99, 5937.11, 5998.23, 6059.35, 6120.47, 6181.58, 6242.7, 6303.82, 6364.94, 6426.06, 6487.18, 6548.3, 6609.41, 6670.53, 6731.65, 6792.77, 6853.89, 6915.01, 6976.12, 7037.24, 7098.36, 7159.48, 7220.6, 7281.72, 7342.83, 7403.95, 7465.07, 7526.19, 7587.31, 7648.43, 7709.54, 7770.66, 7831.78, 7892.9, 7954.02, 8015.14, 8076.25, 8137.37, 8198.49, 8259.61, 8320.73, 8381.85, 8442.97, 8504.08, 8565.2];
+const SPX_HC  = [2, 2, 6, 1, 4, 8, 9, 15, 17, 32, 35, 58, 89, 107, 152, 179, 210, 258, 296, 316, 401, 415, 398, 452, 445, 471, 477, 500, 487, 451, 421, 456, 427, 342, 285, 268, 266, 214, 187, 166, 124, 102, 92, 69, 70, 52, 38, 37, 26, 20, 9, 10, 9, 3, 2, 5, 2, 1, 2, 2];
+
+const NDX_P5  = [21761.89, 21500.57, 21488.35, 21823.2, 21387.3, 20948.13, 21710.76, 21612.79, 21298.95, 21611.0, 21815.56, 22520.27, 21912.04, 21288.69, 21367.08, 21113.5, 20921.05, 20578.01, 20726.6, 20071.03, 19727.91, 19395.89];
+const NDX_P25 = [21761.89, 21991.28, 21606.94, 21673.02, 21065.78, 20894.67, 21156.7, 20870.14, 21532.46, 21984.6, 21946.72, 22425.2, 22027.95, 21901.98, 22057.19, 22275.15, 21724.74, 21503.76, 21404.53, 21116.29, 20742.42, 20826.38];
+const NDX_P50 = [21761.89, 21570.91, 21685.77, 21769.48, 21543.78, 21557.26, 21097.09, 21015.05, 20976.73, 21035.17, 21962.5, 22159.28, 21817.14, 21852.22, 21318.64, 21850.29, 21440.52, 21383.09, 21024.07, 21346.6, 21706.23, 21913.19];
+const NDX_P75 = [21761.89, 21880.57, 21862.9, 21377.94, 21090.92, 21201.37, 21428.44, 22010.17, 22232.64, 22244.41, 22714.5, 22076.97, 21499.0, 21582.83, 22234.25, 22302.23, 22738.51, 23036.92, 22681.16, 22429.39, 22702.52, 23079.23];
+const NDX_P95 = [21761.89, 21378.91, 21984.16, 22067.52, 22207.81, 22384.39, 22232.53, 22544.8, 22445.99, 22820.09, 23535.46, 24201.55, 24674.53, 25074.82, 25601.79, 24915.62, 25214.18, 24608.88, 24654.57, 24966.51, 25380.44, 24770.36];
+const NDX_SAMP= [[21761.89, 21849.77, 21595.74, 21216.28, 20530.02, 19386.0, 19154.56, 18855.48, 19062.98, 18839.4, 18613.45, 18498.01, 18714.52, 17982.23, 18112.84, 17799.54, 17371.97, 17450.77, 17571.6, 17158.64, 16957.86, 16633.51], [21761.89, 21529.94, 20900.34, 20281.54, 20176.78, 19619.98, 19507.79, 19132.13, 18352.56, 18474.73, 18796.57, 19072.99, 19077.34, 18980.97, 18476.59, 18225.0, 18412.54, 18633.85, 17895.02, 18302.16, 18139.0, 18123.23], [21761.89, 21262.92, 21700.19, 21097.34, 21064.35, 21115.06, 20781.59, 20142.58, 20363.78, 20227.61, 20125.53, 19738.88, 19359.31, 19656.76, 19343.84, 18932.19, 18817.55, 18924.89, 18848.28, 18686.99, 18900.26, 18538.08], [21761.89, 21954.92, 21654.73, 22254.69, 21934.27, 22499.64, 22267.65, 22158.18, 21844.32, 21325.59, 21132.09, 20536.57, 20051.53, 19669.07, 19335.07, 19048.31, 19073.75, 19040.07, 18647.39, 19066.48, 19274.33, 18697.15], [21761.89, 21779.59, 21795.12, 21633.6, 21538.8, 22122.99, 22108.18, 21834.06, 21687.48, 21325.29, 21387.15, 20807.68, 20472.53, 19913.76, 19397.0, 19137.41, 18818.97, 18600.42, 18954.62, 19064.78, 18833.4, 18845.96], [21761.89, 21806.09, 21396.39, 20803.42, 20555.11, 20626.24, 20132.79, 19763.0, 19884.08, 19886.55, 20136.56, 20351.72, 20639.58, 20733.84, 20459.87, 20360.71, 19835.62, 20109.99, 19697.77, 19177.25, 19292.7, 18962.68], [21761.89, 21549.12, 21428.74, 21411.0, 20859.12, 20625.58, 20869.73, 20437.64, 20697.24, 20724.82, 20887.28, 20645.8, 21047.63, 21123.19, 20595.79, 20468.95, 20441.35, 20367.49, 19642.34, 19250.84, 19726.07, 19079.22], [21761.89, 21717.65, 21693.57, 21118.94, 20345.83, 20141.78, 19815.65, 19648.44, 19768.93, 19376.93, 19411.32, 19502.59, 19852.83, 19698.05, 19807.36, 19401.08, 19599.4, 19640.51, 19897.91, 19863.43, 19772.97, 19167.93], [21761.89, 22178.68, 21940.33, 21187.01, 20699.01, 20461.9, 20938.94, 21164.8, 21202.87, 20747.26, 20959.76, 20806.1, 20425.75, 19904.01, 19663.87, 19359.54, 19379.68, 18997.73, 19212.23, 18876.48, 19206.91, 19250.85], [21761.89, 21550.39, 21336.13, 21509.96, 21369.12, 20810.17, 20509.35, 20787.88, 20724.79, 20460.27, 20024.22, 19796.1, 19747.96, 19680.96, 20031.06, 20571.69, 20931.27, 20398.2, 19716.83, 19718.65, 19805.21, 19327.96], [21761.89, 21500.57, 21488.35, 21823.2, 21387.3, 20948.13, 21710.76, 21612.79, 21298.95, 21611.0, 21815.56, 22520.27, 21912.04, 21288.69, 21367.08, 21113.5, 20921.05, 20578.01, 20726.6, 20071.03, 19727.91, 19395.89], [21761.89, 22075.23, 21863.6, 21369.04, 20912.49, 20581.39, 20149.38, 20355.22, 20334.74, 20051.86, 19778.24, 19308.75, 18880.76, 18946.16, 18682.77, 18792.64, 19081.22, 19005.05, 18826.48, 18909.67, 19105.09, 19465.06], [21761.89, 21363.86, 21878.45, 22067.55, 22454.32, 23000.3, 23246.27, 22943.09, 22662.47, 22443.03, 22285.66, 22055.55, 21936.59, 21595.9, 21230.49, 21472.21, 20962.12, 20526.17, 20360.45, 19657.89, 20048.13, 19525.86], [21761.89, 21780.63, 21996.56, 22034.49, 21883.22, 21088.02, 21180.7, 20921.2, 20875.2, 20991.58, 20734.72, 20588.8, 20408.55, 20864.08, 20383.11, 20314.9, 19863.61, 20656.62, 20343.79, 20040.02, 20013.41, 19595.34], [21761.89, 21625.13, 21223.93, 20949.07, 20475.57, 20446.04, 20753.36, 20692.09, 20497.13, 20693.03, 20912.97, 20947.71, 21066.85, 21182.65, 20762.93, 20769.33, 20455.53, 20701.26, 20773.09, 20212.52, 20071.24, 19663.89], [21761.89, 21521.89, 21338.22, 20955.32, 20766.38, 20158.31, 19784.82, 19750.24, 20193.31, 19769.38, 20408.23, 19790.51, 19744.38, 19519.43, 18943.34, 19144.52, 19090.32, 18767.1, 18938.0, 19292.75, 19684.52, 19707.99], [21761.89, 22307.92, 22291.64, 22062.59, 22123.42, 21811.46, 21432.83, 21196.33, 21205.0, 21673.57, 21704.75, 21947.55, 21809.18, 21613.59, 21350.56, 21175.53, 21314.79, 20893.38, 20620.8, 20453.38, 19717.28, 19759.7], [21761.89, 21784.91, 21781.67, 21483.38, 21114.25, 21205.64, 20650.77, 20725.56, 20781.5, 20692.27, 20459.45, 20474.88, 20683.4, 20951.5, 20365.74, 20457.08, 20274.61, 20475.52, 20729.17, 20041.7, 19661.82, 19800.43], [21761.89, 21449.9, 21852.41, 21736.62, 21778.95, 21579.53, 21765.82, 21996.33, 22240.85, 22311.03, 22261.92, 21954.48, 21737.88, 20634.79, 20632.82, 20808.21, 20783.07, 20995.22, 20735.9, 20308.57, 19903.37, 19847.02], [21761.89, 22099.29, 21924.27, 21526.98, 21228.83, 20822.26, 20394.03, 19761.23, 19963.84, 20223.94, 19934.89, 19690.39, 19162.71, 19031.89, 19430.97, 19636.23, 19563.32, 19625.15, 19694.91, 19806.44, 19844.13, 19884.51], [21761.89, 21923.49, 21728.43, 21703.23, 21651.14, 21965.74, 21322.52, 21431.17, 21815.18, 21313.24, 21102.31, 21239.65, 21111.53, 20923.16, 20642.43, 20235.58, 20506.47, 19907.61, 19934.55, 20003.77, 19951.27, 19917.38], [21761.89, 21496.97, 21399.93, 21277.97, 21291.13, 20979.69, 21362.57, 21220.13, 20784.81, 20991.82, 21446.28, 21836.03, 21835.33, 22254.24, 22100.87, 21065.62, 21169.0, 20570.39, 20602.94, 20798.75, 20056.09, 19967.66], [21761.89, 21627.3, 22163.46, 21973.7, 21209.47, 21116.61, 20829.68, 20457.66, 20909.25, 21469.32, 20964.66, 21267.99, 21357.15, 21314.24, 21704.03, 21897.75, 21628.02, 21816.91, 21606.11, 20899.79, 20932.52, 20011.88], [21761.89, 22055.9, 22302.09, 22247.08, 21349.99, 21043.47, 21558.9, 21365.96, 20958.64, 21333.43, 20642.62, 20908.81, 21226.21, 20836.49, 21036.83, 20912.92, 20420.71, 20283.9, 20068.26, 20401.9, 20355.56, 20056.61], [21761.89, 21095.3, 20873.81, 21071.58, 21667.95, 21829.01, 21663.93, 21091.87, 20557.99, 20589.08, 20739.38, 20880.98, 20716.41, 20992.73, 21863.02, 20998.94, 20731.73, 20789.49, 20699.72, 20574.52, 20652.52, 20095.48], [21761.89, 22219.22, 22444.67, 22438.78, 21976.0, 22080.27, 21546.67, 21361.08, 21109.9, 20782.0, 21116.06, 21384.78, 21504.24, 21098.04, 20984.45, 21401.46, 21069.67, 20967.84, 20689.63, 20589.4, 20372.58, 20135.17], [21761.89, 22108.34, 22023.3, 22247.63, 22178.32, 21964.71, 22186.46, 22032.07, 21489.16, 21154.66, 21051.91, 21041.03, 21438.3, 20930.3, 21199.9, 20879.98, 20684.72, 19865.53, 19824.36, 20125.65, 20608.46, 20172.64], [21761.89, 21783.37, 22119.4, 22329.33, 21775.97, 21446.64, 22234.05, 22226.22, 22895.5, 22992.41, 23700.0, 23587.58, 23223.78, 22902.98, 22193.46, 21586.47, 21098.14, 20985.88, 20945.01, 20462.96, 20291.33, 20205.5], [21761.89, 21791.74, 22136.91, 21869.8, 21575.62, 21732.08, 21610.92, 21655.02, 21055.87, 20752.1, 20932.1, 20871.74, 21500.82, 21631.4, 21146.47, 20685.58, 21107.64, 20966.4, 20510.76, 20447.72, 20151.29, 20239.81], [21761.89, 21680.95, 21874.31, 22186.74, 22006.42, 22204.99, 21746.11, 21177.11, 20681.29, 20359.18, 20004.95, 19770.93, 20138.82, 20156.4, 19789.13, 19913.03, 20076.72, 19968.72, 20264.73, 20363.15, 20180.01, 20268.45], [21761.89, 21032.29, 21926.93, 21820.69, 21225.49, 21797.39, 22105.73, 22236.06, 22141.22, 21750.81, 21681.1, 21914.26, 21448.1, 22029.69, 21669.42, 21333.02, 21812.31, 21775.64, 21548.04, 21169.51, 20777.45, 20296.6], [21761.89, 21540.56, 21812.81, 21683.38, 21811.28, 21541.93, 21434.45, 21456.6, 21218.86, 21449.57, 21514.86, 21658.19, 21331.28, 21292.29, 21203.15, 20934.24, 20286.4, 20259.58, 19955.54, 20119.55, 20051.39, 20328.14], [21761.89, 21857.76, 21939.57, 21677.38, 20895.52, 20983.3, 20688.49, 20701.92, 20337.88, 20235.63, 20086.94, 20046.37, 20292.46, 20667.42, 20653.63, 20934.46, 20477.8, 20841.76, 20380.63, 20693.06, 20866.1, 20352.29], [21761.89, 22544.12, 22361.43, 22783.63, 22496.12, 22765.33, 21881.16, 21860.69, 22602.67, 22672.3, 21882.46, 21730.04, 21692.41, 21720.55, 21713.93, 21439.58, 21263.7, 21618.87, 21254.65, 21615.81, 21322.42, 20379.47], [21761.89, 21476.59, 21043.4, 21236.4, 21357.81, 21433.08, 21631.04, 21169.68, 20785.46, 21208.94, 20439.07, 20856.77, 20537.96, 20310.09, 20590.85, 20427.47, 19921.32, 20176.5, 20132.87, 20343.13, 20415.33, 20403.6], [21761.89, 21361.4, 21437.22, 21206.25, 21343.51, 21590.5, 21883.09, 22002.49, 21794.84, 22028.54, 21367.24, 21322.71, 21392.75, 21160.5, 20913.75, 21091.86, 21115.51, 20779.47, 20283.31, 20616.28, 20017.26, 20427.93], [21761.89, 21438.3, 21121.17, 21105.06, 20905.18, 21053.6, 20755.11, 21028.04, 21237.11, 21424.23, 21438.67, 21485.43, 20867.27, 21360.33, 20756.25, 20218.89, 20365.49, 20368.55, 20597.2, 20912.94, 20965.88, 20457.16], [21761.89, 21546.01, 21525.88, 21410.31, 21456.28, 21318.53, 20918.06, 20874.84, 21378.18, 21702.58, 21470.74, 21487.5, 21365.89, 21140.86, 20585.41, 20457.99, 20360.55, 20304.88, 20319.4, 20312.26, 20832.27, 20489.28], [21761.89, 22022.9, 22750.65, 22337.11, 21988.62, 22727.03, 22291.15, 22318.86, 22309.46, 22643.49, 22044.08, 22258.5, 22028.34, 21378.99, 20646.77, 20872.17, 21270.53, 21532.23, 21323.69, 21132.91, 20971.69, 20511.85], [21761.89, 21641.5, 21533.4, 21692.73, 21853.74, 21890.48, 21840.69, 22256.19, 22040.48, 21894.33, 21807.34, 21740.14, 21202.61, 20893.1, 21189.84, 20902.33, 20448.36, 20437.27, 20361.54, 20623.17, 20570.41, 20547.39], [21761.89, 21016.79, 20687.95, 20833.2, 20733.64, 20598.41, 20439.88, 20757.85, 19964.61, 20017.6, 19805.59, 20211.56, 20206.22, 20404.29, 20619.61, 20283.51, 20338.85, 20732.19, 20664.45, 20504.76, 20834.05, 20569.59], [21761.89, 21812.64, 21551.29, 21269.94, 21266.77, 21297.79, 21368.04, 21087.01, 21352.15, 20855.37, 20807.91, 21170.43, 20914.22, 21010.82, 20895.59, 20780.77, 20617.21, 20925.87, 21042.43, 20613.36, 20758.39, 20596.74], [21761.89, 21605.41, 21171.72, 21489.1, 21324.89, 21769.52, 22069.26, 22165.34, 21987.0, 21669.33, 21697.31, 21835.78, 21354.01, 21956.1, 21685.12, 20715.43, 20757.2, 20946.66, 20741.8, 20584.65, 20742.38, 20620.89], [21761.89, 21439.8, 21665.61, 21374.85, 21249.41, 21311.7, 21372.98, 21067.85, 20844.24, 21305.25, 20677.33, 20538.18, 20012.03, 20441.05, 21082.04, 20729.08, 20755.77, 20728.95, 21018.36, 20739.45, 20885.21, 20644.81], [21761.89, 21576.29, 22649.5, 22672.24, 22520.56, 22192.38, 22623.98, 22157.25, 21550.2, 21585.02, 21021.71, 20172.45, 19894.34, 19984.23, 19688.58, 20151.69, 20274.95, 20558.07, 20476.64, 20729.58, 20409.17, 20667.35], [21761.89, 21448.91, 21987.39, 21285.04, 21044.3, 20951.43, 20644.63, 20999.07, 20137.54, 20171.87, 20137.39, 20176.31, 19947.37, 20284.18, 20132.29, 19684.82, 20260.51, 20402.6, 20428.8, 20787.38, 20622.63, 20694.48], [21761.89, 21845.91, 21558.29, 21759.79, 21578.83, 21491.28, 21736.54, 22075.42, 22133.95, 22134.72, 22013.21, 22258.82, 21575.17, 21367.83, 21338.17, 21470.85, 21181.17, 21439.02, 21096.0, 21497.6, 21670.06, 20721.84], [21761.89, 21923.22, 21261.09, 21374.37, 21465.09, 21083.7, 20786.99, 21251.92, 21646.79, 21789.73, 21294.65, 21959.21, 21169.48, 20633.45, 20388.36, 20318.0, 20952.73, 20998.98, 21285.18, 21230.38, 21013.96, 20741.58], [21761.89, 21216.98, 21501.44, 21610.2, 21819.46, 21445.64, 21399.15, 21263.83, 20935.33, 20932.27, 21164.98, 20851.9, 20908.49, 20905.76, 20797.16, 20932.1, 21091.11, 21259.74, 21569.68, 21903.25, 21420.26, 20770.53], [21761.89, 22149.82, 21762.98, 20947.84, 21045.37, 20983.64, 21034.64, 20729.14, 20847.46, 20722.87, 20160.97, 20754.46, 20453.05, 20739.57, 20534.5, 20956.71, 21111.7, 20945.03, 20553.21, 21093.82, 21059.75, 20797.87], [21761.89, 21991.28, 21606.94, 21673.02, 21065.78, 20894.67, 21156.7, 20870.14, 21532.46, 21984.6, 21946.72, 22425.2, 22027.95, 21901.98, 22057.19, 22275.15, 21724.74, 21503.76, 21404.53, 21116.29, 20742.42, 20826.38], [21761.89, 21559.57, 21710.21, 22241.74, 22096.54, 21547.74, 21339.84, 21161.69, 21779.43, 21285.47, 21533.29, 21594.94, 21913.65, 20955.41, 21032.6, 20580.53, 20428.02, 20673.38, 20476.82, 19940.51, 20208.45, 20851.67], [21761.89, 21483.27, 21638.63, 21387.12, 21063.08, 21194.93, 20954.39, 20670.34, 20646.75, 20613.39, 20517.92, 20912.85, 20793.42, 20621.23, 20428.62, 20267.77, 20583.05, 21004.02, 20666.0, 20437.07, 20966.38, 20881.3], [21761.89, 21117.46, 20879.32, 21260.76, 21248.06, 21684.91, 22767.34, 23368.02, 23502.11, 22971.74, 22719.62, 22747.31, 22242.21, 21944.67, 21972.82, 21824.39, 21834.61, 22047.13, 21795.3, 21759.42, 21202.92, 20906.01], [21761.89, 21577.59, 21687.89, 22057.01, 21829.77, 21998.56, 22343.57, 22059.59, 21671.42, 22123.46, 22235.6, 22747.42, 22062.58, 22425.76, 21876.83, 22423.02, 22011.2, 21698.41, 21632.49, 20756.54, 20844.49, 20928.04], [21761.89, 21340.31, 21128.95, 20747.22, 21056.46, 20640.53, 20330.84, 20459.03, 20504.26, 20710.79, 20738.44, 20566.88, 21108.57, 21350.85, 21351.2, 21604.74, 21086.45, 20863.73, 21160.87, 21148.26, 21116.66, 20949.08], [21761.89, 21487.19, 21725.09, 21660.51, 21947.73, 22120.9, 22414.01, 22504.37, 22596.69, 22117.76, 21172.34, 21838.04, 22069.81, 21875.8, 21229.02, 21087.12, 21309.88, 21388.28, 21287.25, 21421.59, 20528.27, 20974.11], [21761.89, 22167.72, 21929.68, 21731.29, 21966.53, 22259.45, 22605.63, 22427.91, 22470.27, 22544.41, 22467.41, 23138.33, 23657.65, 22518.63, 22786.95, 22690.57, 22226.44, 22886.32, 22204.86, 21943.43, 21203.47, 20993.2], [21761.89, 21830.05, 21850.88, 21857.98, 22157.73, 22424.81, 22509.93, 22138.63, 21830.77, 21878.86, 21937.48, 22375.94, 22177.29, 22510.19, 22526.28, 22040.95, 21945.87, 21268.75, 21085.58, 20899.51, 21169.14, 21016.46], [21761.89, 21914.34, 21697.79, 21539.07, 21795.62, 21766.99, 21564.13, 21256.25, 21061.4, 21297.08, 21270.4, 21294.4, 20651.44, 20707.88, 20474.95, 20333.95, 20665.21, 20577.96, 20853.38, 20639.53, 20720.24, 21043.92]];
+const NDX_HM  = [16740.49, 16954.45, 17168.4, 17382.36, 17596.32, 17810.28, 18024.24, 18238.19, 18452.15, 18666.11, 18880.07, 19094.03, 19307.98, 19521.94, 19735.9, 19949.86, 20163.82, 20377.77, 20591.73, 20805.69, 21019.65, 21233.61, 21447.56, 21661.52, 21875.48, 22089.44, 22303.4, 22517.35, 22731.31, 22945.27, 23159.23, 23373.19, 23587.14, 23801.1, 24015.06, 24229.02, 24442.98, 24656.93, 24870.89, 25084.85, 25298.81, 25512.77, 25726.72, 25940.68, 26154.64, 26368.6, 26582.56, 26796.51, 27010.47, 27224.43, 27438.39, 27652.35, 27866.3, 28080.26, 28294.22, 28508.18, 28722.14, 28936.09, 29150.05, 29364.01];
+const NDX_HC  = [3, 2, 3, 2, 8, 13, 20, 25, 28, 74, 81, 109, 144, 160, 223, 256, 304, 388, 414, 409, 447, 500, 526, 510, 509, 475, 509, 463, 461, 384, 394, 354, 290, 273, 229, 187, 183, 133, 117, 91, 68, 57, 45, 32, 25, 17, 12, 8, 10, 6, 7, 3, 4, 1, 1, 1, 0, 0, 0, 2];
+
+const DAX_P5  = [22636.91, 22802.73, 23068.84, 23068.86, 22425.95, 23006.79, 22520.68, 22112.9, 22383.46, 21316.31, 21232.68, 21363.75, 21217.77, 21390.91, 21573.08, 22119.22, 22730.12, 20802.65, 19880.38, 19566.87, 19581.03, 19538.92];
+const DAX_P25 = [22636.91, 22363.57, 22000.6, 22077.2, 21908.87, 22198.86, 21875.32, 22303.94, 22777.48, 22122.15, 22348.45, 22074.72, 22251.12, 21655.18, 21357.48, 21622.3, 21245.57, 21555.58, 21625.59, 21477.65, 20962.15, 21317.91];
+const DAX_P50 = [22636.91, 22808.4, 22517.26, 22350.07, 22863.29, 23409.29, 23539.19, 24360.91, 24176.02, 24805.32, 25011.18, 24576.36, 25153.33, 23717.8, 23261.67, 22957.38, 22691.96, 22419.03, 22712.12, 22995.62, 22847.3, 22675.02];
+const DAX_P75 = [22636.91, 22905.3, 21997.88, 22601.03, 22275.04, 22810.15, 23291.37, 23176.92, 23707.79, 24333.51, 24297.69, 24453.37, 24063.36, 23613.29, 23232.6, 22985.67, 23798.52, 23421.52, 24391.52, 23680.86, 23748.6, 24092.95];
+const DAX_P95 = [22636.91, 23215.09, 23621.47, 23475.3, 23827.74, 23795.64, 24464.66, 24936.47, 24041.79, 23707.31, 24478.18, 25122.87, 25703.98, 26418.87, 25316.01, 25847.25, 25594.91, 25801.55, 25860.84, 25937.31, 25898.75, 26380.62];
+const DAX_SAMP= [[22636.91, 22661.5, 22698.39, 22330.75, 22140.08, 22270.58, 22358.93, 20977.92, 20080.03, 20376.15, 19820.39, 19367.33, 19009.12, 18835.46, 18898.64, 18400.89, 18305.55, 17788.21, 17644.12, 17517.47, 16768.31, 16155.01], [22636.91, 21654.1, 20710.5, 21055.7, 21086.38, 21039.2, 21012.81, 20525.6, 20989.03, 20295.21, 20703.16, 20147.71, 19587.79, 19322.78, 19009.91, 18428.59, 18688.41, 18320.32, 17952.49, 18394.12, 17791.61, 17966.71], [22636.91, 22224.17, 22005.76, 22094.83, 21944.39, 21938.31, 21418.62, 21323.59, 20825.38, 20303.51, 19762.3, 19093.02, 18686.88, 18726.45, 18841.4, 18846.56, 18216.87, 18274.87, 18281.06, 18635.35, 18758.56, 18422.05], [22636.91, 23275.75, 23098.88, 22356.76, 21837.63, 21515.76, 21210.73, 20759.66, 20621.58, 21264.75, 21298.25, 20830.25, 20896.47, 21263.4, 20593.11, 20738.07, 20501.3, 19857.73, 19083.65, 18456.99, 18636.95, 18705.27], [22636.91, 22240.23, 21862.49, 22173.47, 21901.07, 20989.14, 20813.07, 20619.98, 20099.61, 19866.49, 20260.88, 19422.62, 19667.03, 19575.37, 19734.15, 19125.38, 19689.9, 19758.29, 19251.55, 18895.4, 19483.7, 18859.58], [22636.91, 23581.04, 23522.21, 23450.23, 23178.75, 22439.47, 22683.19, 22357.86, 22135.79, 21497.78, 21781.44, 21478.62, 21399.06, 21582.3, 21223.3, 21299.62, 21378.84, 21314.63, 20340.05, 19975.18, 19827.32, 19020.96], [22636.91, 22375.1, 22208.22, 21932.55, 22368.32, 22484.01, 22523.09, 22641.09, 22402.27, 21786.17, 21368.85, 21245.99, 20531.16, 21256.1, 21667.36, 21556.54, 21263.4, 20810.54, 20165.93, 20280.4, 19719.26, 19145.38], [22636.91, 22821.45, 22398.7, 22591.23, 22367.19, 21411.54, 21344.28, 20871.02, 20491.9, 20326.39, 20268.58, 20502.02, 20222.65, 19070.65, 18719.72, 18664.63, 18705.67, 18717.83, 18827.84, 19229.83, 19073.7, 19269.82], [22636.91, 22495.37, 22034.4, 22047.86, 22029.8, 21827.32, 21882.5, 21757.25, 21322.4, 20798.62, 20670.56, 20128.67, 19789.85, 19709.53, 19925.7, 18911.14, 18692.76, 19279.44, 19362.62, 19540.95, 19430.1, 19377.67], [22636.91, 22392.34, 22088.17, 21782.5, 21124.36, 20854.37, 21108.2, 20940.52, 20816.62, 21283.84, 21181.88, 21051.69, 20587.74, 20115.46, 19881.53, 19854.98, 19731.33, 20206.28, 19830.22, 20386.38, 19848.15, 19449.6], [22636.91, 22802.73, 23068.84, 23068.86, 22425.95, 23006.79, 22520.68, 22112.9, 22383.46, 21316.31, 21232.68, 21363.75, 21217.77, 21390.91, 21573.08, 22119.22, 22730.12, 20802.65, 19880.38, 19566.87, 19581.03, 19538.92], [22636.91, 22088.42, 22375.34, 22541.32, 22614.09, 22325.84, 22729.35, 23664.41, 23051.49, 22522.66, 22867.35, 22682.14, 22602.3, 22052.13, 21932.18, 21300.39, 20856.66, 20494.8, 20759.01, 20119.39, 20249.01, 19613.42], [22636.91, 22489.29, 22228.46, 21239.89, 20567.0, 21085.48, 21011.83, 21529.25, 21576.71, 21472.56, 21162.74, 20786.96, 20362.04, 20725.93, 20422.34, 20568.09, 21199.77, 20331.67, 20182.28, 20182.78, 19701.78, 19691.7], [22636.91, 22310.99, 22347.38, 22672.08, 22700.89, 22818.19, 22953.56, 22616.1, 22778.65, 22473.18, 22082.08, 21277.01, 20604.96, 20870.19, 20824.94, 21392.11, 20453.93, 20210.78, 19362.96, 19035.18, 19404.75, 19763.63], [22636.91, 22618.65, 22832.95, 22413.35, 22935.93, 22711.33, 22502.65, 22104.14, 22145.8, 22566.48, 22566.03, 22696.63, 22633.92, 21848.17, 21990.12, 22059.56, 21915.58, 21503.02, 21259.3, 20878.59, 20634.16, 19828.91], [22636.91, 22701.06, 22573.32, 22416.4, 22599.84, 23243.06, 22704.96, 22254.66, 22110.91, 21855.15, 21476.06, 21451.65, 21120.48, 21521.12, 20890.28, 21111.92, 21181.78, 20451.71, 19467.42, 19897.92, 20213.26, 19911.3], [22636.91, 22732.81, 22820.52, 22424.6, 22542.32, 22776.94, 22301.0, 23023.43, 22304.18, 21679.73, 21414.29, 22178.53, 22607.0, 22559.1, 22595.14, 22620.4, 22415.38, 21417.76, 21042.95, 20700.12, 20664.71, 19980.99], [22636.91, 23176.0, 22732.57, 22658.42, 22040.48, 21492.8, 21107.56, 20754.58, 19916.63, 20105.35, 20113.75, 20136.36, 20217.66, 20254.81, 20412.69, 20961.89, 20917.85, 20737.96, 20544.37, 20092.26, 20146.38, 20035.06], [22636.91, 22828.84, 22597.84, 22548.08, 21997.06, 21794.53, 21814.31, 21433.27, 21712.39, 21543.0, 20806.26, 20319.14, 20356.3, 20763.98, 20497.06, 20134.51, 20096.28, 20747.82, 20529.0, 20651.23, 20579.22, 20083.02], [22636.91, 22034.77, 21722.89, 22215.79, 22650.89, 22291.61, 22367.97, 22489.87, 22167.78, 22372.16, 21254.16, 20908.99, 20947.72, 20593.51, 20117.13, 20173.69, 20172.58, 20307.54, 20917.05, 21624.8, 20968.93, 20142.62], [22636.91, 22373.25, 21736.67, 21790.91, 21871.39, 21641.14, 20754.96, 20666.53, 20900.16, 20209.43, 20886.82, 20338.63, 20300.8, 20451.3, 20586.36, 20757.24, 21066.29, 21536.7, 21328.56, 20976.24, 20295.3, 20194.92], [22636.91, 22695.9, 22182.77, 21838.23, 21703.37, 21979.94, 21840.63, 22383.42, 23262.5, 22860.21, 22241.4, 21572.34, 21295.08, 21271.54, 20124.99, 20085.5, 20114.3, 19702.27, 19705.05, 20459.65, 20460.77, 20252.02], [22636.91, 23644.96, 23559.06, 22695.03, 22708.77, 21744.18, 20959.29, 20792.63, 21685.27, 21409.91, 20852.95, 20151.12, 20077.65, 20487.01, 20927.87, 20732.97, 21124.84, 20867.92, 20466.0, 20275.26, 20498.91, 20305.46], [22636.91, 22405.87, 22628.66, 22889.99, 22885.79, 22753.42, 22638.15, 22278.0, 21889.25, 21689.06, 21669.03, 21365.77, 20827.09, 20533.89, 20844.17, 20706.08, 20562.86, 20550.06, 20679.89, 20418.77, 20530.77, 20348.56], [22636.91, 22407.54, 22084.43, 21952.2, 22422.33, 22317.97, 22267.92, 22059.14, 21410.4, 21888.6, 22488.72, 22083.56, 21337.21, 22249.58, 21947.74, 20374.28, 19985.54, 19701.42, 19793.28, 20079.45, 19877.27, 20395.32], [22636.91, 22452.86, 22652.8, 23412.64, 23210.13, 23206.27, 22811.2, 22670.96, 22792.83, 22627.95, 22142.06, 21476.31, 21053.89, 20564.9, 20140.84, 19983.58, 19858.15, 19794.13, 19565.68, 19740.36, 20269.46, 20440.25], [22636.91, 22427.74, 22411.38, 22386.12, 22459.34, 22855.36, 22195.16, 21877.92, 21620.14, 22162.51, 21900.29, 22123.16, 21831.13, 21468.38, 21475.61, 20859.75, 21032.26, 21307.78, 20853.22, 20493.93, 20638.01, 20482.02], [22636.91, 23102.74, 23203.52, 22308.29, 21675.38, 21689.05, 21927.08, 21719.41, 22247.74, 21985.6, 22356.53, 22325.96, 22517.35, 21461.23, 21758.27, 21564.57, 21627.96, 22297.4, 21850.76, 21383.8, 20799.38, 20522.54], [22636.91, 22340.71, 21985.53, 22139.47, 21852.02, 20859.2, 20713.47, 19702.34, 19295.21, 19504.52, 19287.52, 19353.09, 20157.67, 20969.95, 20149.66, 20362.99, 20052.39, 20160.75, 19873.05, 20002.38, 20285.58, 20558.18], [22636.91, 22664.45, 21974.31, 21562.1, 21429.02, 21795.19, 21799.14, 21742.29, 22184.8, 21996.21, 22466.3, 22207.47, 21332.28, 21028.91, 20892.57, 20471.28, 20408.69, 20618.65, 20982.49, 20259.14, 20620.31, 20593.75], [22636.91, 21911.16, 21572.08, 20868.02, 20663.39, 20426.19, 20807.72, 20980.83, 20975.32, 20617.08, 20398.08, 20882.28, 20695.41, 19959.81, 19797.98, 20303.46, 20338.65, 19986.63, 19902.91, 20352.72, 20474.86, 20631.59], [22636.91, 22445.04, 22167.02, 21643.38, 21647.35, 21159.76, 20893.7, 20522.94, 20451.07, 20452.2, 20661.11, 20467.04, 20970.02, 21139.27, 21096.96, 20987.14, 20749.06, 20776.45, 21473.37, 21308.54, 21285.23, 20669.63], [22636.91, 22707.52, 22175.88, 21614.13, 21083.15, 20951.21, 20465.39, 20502.06, 20587.6, 20613.82, 20924.39, 21218.68, 21674.75, 21718.06, 21335.2, 21300.09, 21641.95, 20703.9, 20128.98, 20347.34, 20532.06, 20699.54], [22636.91, 23000.6, 22914.49, 22606.69, 22561.85, 22534.5, 23018.21, 22847.19, 22552.88, 22855.21, 22612.72, 22102.63, 21256.04, 21144.39, 20760.5, 20694.54, 21211.69, 20858.78, 20993.4, 21182.13, 21270.5, 20738.65], [22636.91, 22144.25, 21334.85, 20666.1, 20484.61, 20125.59, 20429.71, 21137.73, 21424.68, 21573.27, 21407.62, 21333.61, 21554.68, 21351.04, 20881.67, 20507.81, 20701.6, 20204.72, 20313.99, 20044.15, 20040.36, 20774.91], [22636.91, 22344.47, 22066.13, 22815.7, 23099.02, 23084.94, 22787.07, 22799.7, 23355.53, 23092.81, 23240.46, 22919.65, 22647.39, 22412.49, 22738.88, 22118.9, 22034.08, 21251.15, 21516.22, 21371.05, 20743.81, 20809.9], [22636.91, 22155.14, 22188.9, 22430.37, 21723.72, 21925.89, 21822.11, 21494.97, 21693.44, 21466.87, 21732.97, 22093.33, 21791.33, 21495.5, 21446.42, 21820.3, 21225.95, 21445.71, 20824.63, 20883.66, 21116.59, 20845.44], [22636.91, 22573.98, 23525.05, 23177.49, 22851.55, 22958.35, 22579.68, 21682.59, 20926.3, 20831.38, 21151.43, 21934.7, 21636.59, 21728.92, 22062.8, 22190.71, 21944.1, 21934.66, 21720.39, 21206.59, 20784.11, 20883.85], [22636.91, 22099.44, 22044.66, 21694.86, 22014.36, 21155.82, 20795.68, 20036.75, 19361.04, 19997.26, 20481.23, 20432.21, 20579.53, 20219.27, 20557.43, 20262.17, 20908.18, 21431.29, 21794.78, 21498.29, 21235.32, 20922.55], [22636.91, 22029.45, 21891.05, 21862.1, 21635.03, 21763.5, 21918.79, 22344.94, 22420.68, 22482.64, 22437.44, 22849.91, 23034.61, 23185.27, 22584.37, 22359.71, 21660.54, 21187.58, 20904.59, 20912.63, 20634.58, 20953.6], [22636.91, 23158.4, 23215.96, 22346.78, 22465.97, 22150.54, 22449.73, 22577.66, 22585.19, 22170.56, 22581.41, 22054.03, 22059.54, 21411.54, 20846.98, 20751.62, 20743.83, 20748.99, 21628.37, 21546.59, 21841.67, 20982.24], [22636.91, 23181.04, 23366.33, 23862.06, 23027.51, 22739.47, 22333.75, 21853.29, 21664.94, 22327.75, 22825.48, 22705.97, 22315.1, 22356.38, 22070.23, 21881.26, 21465.6, 21040.77, 21146.19, 21065.84, 20986.46, 21018.3], [22636.91, 22893.61, 23173.23, 22468.3, 22731.94, 22457.47, 22098.97, 21993.89, 22582.84, 23002.6, 23002.04, 23356.59, 23167.53, 22016.55, 21547.16, 21358.46, 21362.68, 22296.36, 21968.31, 21310.9, 21000.34, 21046.26], [22636.91, 22549.21, 22806.14, 22870.03, 22847.7, 22734.02, 22214.0, 22813.53, 22468.43, 22038.11, 21465.7, 20801.86, 20958.05, 20537.06, 20522.34, 20643.82, 20515.15, 20805.58, 20753.73, 20896.5, 21850.74, 21078.71], [22636.91, 21839.05, 21560.32, 22005.28, 22614.21, 22717.26, 22522.82, 21931.66, 21538.05, 21042.73, 21053.22, 21162.55, 21966.43, 21934.83, 21597.48, 21647.13, 21572.91, 21167.02, 20881.28, 21235.84, 21217.84, 21120.26], [22636.91, 22965.81, 22272.35, 21784.36, 21457.9, 20487.72, 20320.87, 19887.46, 19912.21, 19571.75, 19496.51, 19598.02, 19995.14, 19985.27, 20658.7, 20297.22, 21026.69, 20584.8, 19893.85, 20629.47, 21229.0, 21151.56], [22636.91, 22481.17, 23623.98, 23536.92, 23495.88, 23016.62, 23268.12, 22813.25, 23381.34, 23518.71, 22957.82, 22967.08, 23437.44, 23415.68, 23445.64, 22691.35, 22976.04, 23400.36, 22620.15, 22004.8, 21606.7, 21176.97], [22636.91, 23030.77, 22869.8, 22511.33, 23049.4, 23850.46, 23193.93, 22800.76, 22914.22, 23114.27, 22926.14, 23263.01, 22971.12, 22481.4, 23403.16, 23071.7, 22788.26, 22055.5, 21889.01, 21716.37, 21352.06, 21209.52], [22636.91, 22643.32, 22647.97, 22421.98, 22504.13, 21828.84, 22188.53, 22176.7, 22102.75, 21917.78, 21802.69, 21502.7, 21900.43, 21923.54, 22361.81, 22100.22, 22392.14, 21937.86, 22015.94, 22074.64, 22026.65, 21247.83], [22636.91, 23041.79, 22147.15, 22216.36, 21648.52, 21334.53, 21210.58, 21274.2, 21317.45, 21172.63, 21091.94, 20685.21, 21062.67, 21143.7, 21205.52, 21048.1, 21415.89, 21736.95, 21380.84, 21933.74, 21350.25, 21278.96], [22636.91, 22363.57, 22000.6, 22077.2, 21908.87, 22198.86, 21875.32, 22303.94, 22777.48, 22122.15, 22348.45, 22074.72, 22251.12, 21655.18, 21357.48, 21622.3, 21245.57, 21555.58, 21625.59, 21477.65, 20962.15, 21317.91], [22636.91, 22099.94, 22342.53, 22662.27, 22830.93, 22531.09, 21672.81, 22267.49, 22675.4, 22715.16, 23465.66, 23604.88, 23628.25, 23819.8, 24061.59, 23671.95, 23053.47, 22435.57, 22226.37, 22138.29, 22074.33, 21351.16], [22636.91, 22418.11, 23175.78, 23452.13, 23239.88, 22959.8, 22865.18, 22143.83, 21872.99, 22452.35, 21960.83, 21775.99, 21694.01, 21814.11, 21967.33, 22085.53, 22221.87, 21356.5, 21622.87, 21452.6, 20998.17, 21375.96], [22636.91, 22421.42, 22582.01, 22342.95, 22298.28, 22047.18, 22556.49, 22548.24, 22784.68, 23006.2, 22962.25, 23326.61, 22931.47, 22766.26, 22840.31, 22712.38, 22636.86, 22045.77, 21632.66, 20855.74, 21152.61, 21408.02], [22636.91, 22733.41, 22729.25, 22515.25, 22882.23, 23342.01, 23361.9, 23772.36, 23280.81, 24187.11, 23891.11, 23598.72, 23408.26, 23315.36, 22467.48, 21771.61, 21908.32, 22075.72, 21490.82, 21067.83, 21286.69, 21436.32], [22636.91, 22077.66, 22378.43, 22458.36, 22025.17, 21844.21, 22297.22, 22062.65, 22606.78, 22515.24, 23306.15, 23277.43, 23494.04, 24125.45, 23536.97, 23159.05, 22536.81, 21371.71, 21992.24, 21450.21, 21599.9, 21465.1], [22636.91, 22388.7, 22779.7, 22652.05, 22382.58, 22290.69, 22828.13, 22195.57, 22538.74, 22033.34, 22611.48, 22553.24, 22486.32, 21852.12, 21843.99, 21523.49, 21940.34, 21766.85, 21791.82, 21436.18, 21240.18, 21487.92], [22636.91, 22977.88, 23051.82, 22297.55, 22139.49, 22070.21, 22002.53, 22138.37, 22232.23, 21788.66, 22110.43, 22018.45, 21912.74, 21559.75, 21441.36, 21643.54, 21410.34, 21509.08, 21370.3, 21915.19, 21985.96, 21516.45], [22636.91, 22210.61, 21489.43, 20947.72, 21355.44, 21022.76, 21533.91, 21476.59, 21109.03, 20828.58, 21146.09, 20851.38, 20678.85, 20289.93, 20061.36, 19933.96, 20297.9, 19979.85, 20459.08, 21263.08, 21553.24, 21546.52], [22636.91, 21763.59, 21919.56, 21977.19, 22104.23, 21841.52, 22141.77, 21838.41, 21480.54, 20855.67, 21487.19, 21204.23, 21050.54, 21525.98, 21252.2, 20888.63, 20969.94, 21422.05, 21477.61, 21561.62, 21801.75, 21577.52]];
+const DAX_HM  = [16282.79, 16538.35, 16793.91, 17049.46, 17305.02, 17560.58, 17816.13, 18071.69, 18327.25, 18582.81, 18838.36, 19093.92, 19349.48, 19605.03, 19860.59, 20116.15, 20371.7, 20627.26, 20882.82, 21138.38, 21393.93, 21649.49, 21905.05, 22160.6, 22416.16, 22671.72, 22927.27, 23182.83, 23438.39, 23693.95, 23949.5, 24205.06, 24460.62, 24716.17, 24971.73, 25227.29, 25482.84, 25738.4, 25993.96, 26249.52, 26505.07, 26760.63, 27016.19, 27271.74, 27527.3, 27782.86, 28038.41, 28293.97, 28549.53, 28805.09, 29060.64, 29316.2, 29571.76, 29827.31, 30082.87, 30338.43, 30593.98, 30849.54, 31105.1, 31360.66];
+const DAX_HC  = [1, 2, 5, 7, 9, 9, 14, 29, 31, 44, 76, 107, 128, 170, 175, 238, 274, 353, 368, 387, 433, 450, 471, 460, 515, 471, 487, 483, 467, 428, 385, 321, 372, 256, 265, 220, 189, 147, 120, 132, 91, 87, 70, 57, 54, 36, 25, 18, 17, 7, 12, 10, 1, 6, 6, 3, 0, 0, 0, 1];
+
+const FTSE_P5  = [9965.16, 9955.18, 10110.69, 10062.23, 9957.38, 9972.93, 10045.01, 9996.77, 9946.4, 9957.99, 9859.78, 9863.59, 9830.0, 9678.0, 9765.22, 9788.63, 9712.98, 9563.58, 9685.18, 9635.01, 9527.73, 9506.75];
+const FTSE_P25 = [9965.16, 9912.59, 9952.02, 9866.44, 9921.88, 9976.96, 9987.38, 10000.19, 9954.43, 9849.29, 9886.05, 9903.45, 9823.73, 9838.28, 9836.34, 9932.88, 9792.19, 9818.36, 9817.11, 9822.77, 9861.43, 9800.89];
+const FTSE_P50 = [9965.16, 10041.28, 9910.97, 9856.01, 9847.69, 9963.92, 9999.83, 9970.89, 10026.44, 10031.34, 10040.87, 9988.75, 9981.62, 9995.02, 10036.13, 10045.76, 9993.39, 10055.48, 10136.59, 10009.06, 9957.06, 10016.36];
+const FTSE_P75 = [9965.16, 9997.13, 9994.41, 10067.03, 10043.84, 10148.94, 10226.54, 10300.34, 10370.25, 10459.83, 10436.47, 10414.57, 10459.89, 10386.1, 10335.53, 10368.64, 10421.69, 10409.63, 10114.12, 10182.88, 10270.29, 10224.17];
+const FTSE_P95 = [9965.16, 9970.24, 10034.79, 10066.17, 10011.15, 9980.35, 9949.06, 9819.2, 9928.64, 9888.82, 9867.51, 10012.44, 10044.27, 10058.31, 10173.45, 10255.78, 10197.9, 10332.24, 10423.51, 10364.11, 10400.51, 10551.75];
+const FTSE_SAMP= [[9965.16, 9959.93, 9867.35, 9882.06, 9853.99, 9752.16, 9791.61, 9608.12, 9497.99, 9384.63, 9216.11, 9201.75, 9162.26, 9099.31, 8954.97, 9043.76, 9028.01, 8993.64, 9015.98, 8885.45, 8850.27, 8840.74], [9965.16, 9931.29, 9913.26, 9901.93, 9842.57, 9767.26, 9697.09, 9569.22, 9637.97, 9560.3, 9511.54, 9493.49, 9403.0, 9320.85, 9310.35, 9371.28, 9356.21, 9390.2, 9351.54, 9155.73, 9208.13, 9214.39], [9965.16, 9998.93, 9901.95, 9980.01, 9954.17, 9820.33, 9845.8, 9760.12, 9722.12, 9707.48, 9707.12, 9613.87, 9553.76, 9544.22, 9519.25, 9605.33, 9545.43, 9487.76, 9438.84, 9349.76, 9278.68, 9284.91], [9965.16, 9960.56, 9834.02, 9718.79, 9708.63, 9612.12, 9597.27, 9510.26, 9442.86, 9480.1, 9427.64, 9362.98, 9480.03, 9475.35, 9452.29, 9504.64, 9420.49, 9485.05, 9409.58, 9474.95, 9424.91, 9339.9], [9965.16, 9953.47, 9972.26, 9977.84, 9986.0, 9955.71, 9785.5, 9753.86, 9672.36, 9546.39, 9542.26, 9516.51, 9556.03, 9547.51, 9576.83, 9663.64, 9507.46, 9501.62, 9510.81, 9569.99, 9519.92, 9371.45], [9965.16, 9944.58, 10116.29, 10101.08, 9964.49, 9976.64, 9887.74, 9858.21, 9951.95, 9854.57, 9736.3, 9643.82, 9605.54, 9572.03, 9579.33, 9588.88, 9666.35, 9717.69, 9603.59, 9509.76, 9559.98, 9399.29], [9965.16, 9839.39, 9798.72, 9823.92, 9776.36, 9797.51, 9850.54, 9806.03, 9785.57, 9741.13, 9644.25, 9661.57, 9776.4, 9735.4, 9656.54, 9621.22, 9529.31, 9586.97, 9523.21, 9518.82, 9449.53, 9426.37], [9965.16, 9933.02, 9870.51, 9804.1, 9897.0, 9983.92, 10041.82, 10079.44, 10144.63, 10146.14, 10091.03, 10012.75, 9931.58, 9882.29, 9813.51, 9760.42, 9762.49, 9755.5, 9751.49, 9698.76, 9538.01, 9455.65], [9965.16, 10036.74, 9989.29, 10034.06, 9924.57, 9848.65, 9758.33, 9698.21, 9644.38, 9625.68, 9599.96, 9642.98, 9586.49, 9600.16, 9544.05, 9524.63, 9439.91, 9518.39, 9482.69, 9451.23, 9561.71, 9477.08], [9965.16, 9978.55, 9991.46, 10038.68, 9975.89, 10010.73, 10066.3, 10072.16, 10116.86, 10058.46, 10009.5, 9928.81, 9890.13, 9795.14, 9774.45, 9793.89, 9749.45, 9662.16, 9525.64, 9447.9, 9489.82, 9495.22], [9965.16, 9955.18, 10110.69, 10062.23, 9957.38, 9972.93, 10045.01, 9996.77, 9946.4, 9957.99, 9859.78, 9863.59, 9830.0, 9678.0, 9765.22, 9788.63, 9712.98, 9563.58, 9685.18, 9635.01, 9527.73, 9506.75], [9965.16, 10064.76, 10173.27, 10092.27, 10012.11, 10053.84, 10160.6, 10082.73, 10100.66, 10047.73, 9966.02, 9907.39, 10003.76, 9953.7, 9926.6, 9756.6, 9761.44, 9806.74, 9696.41, 9653.39, 9640.29, 9522.85], [9965.16, 10032.43, 10020.06, 10014.51, 9953.74, 9937.43, 9933.42, 9891.19, 9944.74, 9979.32, 9980.95, 10066.08, 9945.83, 9876.62, 9763.09, 9770.37, 9732.17, 9683.83, 9672.19, 9637.56, 9670.89, 9536.6], [9965.16, 9962.01, 9800.3, 9867.98, 9849.26, 9858.82, 9715.83, 9727.99, 9685.78, 9621.55, 9648.71, 9666.96, 9736.99, 9704.76, 9676.95, 9633.46, 9641.48, 9629.88, 9506.2, 9553.26, 9619.04, 9548.34], [9965.16, 9977.15, 9801.82, 9839.31, 9778.04, 9802.02, 9757.45, 9757.11, 9661.36, 9753.44, 9752.44, 9805.13, 9746.03, 9682.94, 9665.07, 9665.84, 9614.51, 9535.65, 9547.37, 9539.1, 9494.85, 9560.58], [9965.16, 9945.21, 9917.89, 9915.44, 9978.54, 9887.54, 9905.3, 9875.31, 9774.62, 9847.3, 9791.36, 9736.93, 9789.1, 9650.5, 9669.93, 9637.27, 9637.83, 9636.62, 9578.09, 9613.5, 9559.73, 9570.78], [9965.16, 9876.84, 9856.36, 9772.12, 9750.05, 9764.48, 9769.82, 9811.35, 9840.83, 9831.05, 9830.84, 9730.98, 9700.0, 9609.01, 9653.78, 9602.23, 9612.36, 9624.59, 9612.82, 9563.9, 9556.41, 9579.99], [9965.16, 9818.77, 9834.31, 9809.55, 9817.94, 9824.21, 9858.1, 9933.25, 9874.09, 9912.06, 10022.02, 9866.08, 9962.98, 9882.16, 9757.16, 9707.38, 9673.1, 9718.22, 9695.95, 9678.25, 9581.98, 9589.24], [9965.16, 10060.59, 10007.32, 10044.39, 10117.27, 10130.24, 10073.63, 10131.99, 10107.48, 9958.53, 9962.22, 9869.6, 9762.34, 9713.75, 9719.92, 9761.14, 9690.61, 9690.96, 9687.79, 9671.1, 9632.23, 9597.36], [9965.16, 9992.02, 9995.83, 10156.83, 10044.28, 10099.34, 10059.02, 9902.31, 9871.45, 9968.34, 9954.03, 9859.63, 9879.06, 9825.97, 9752.96, 9792.0, 9703.6, 9662.08, 9532.93, 9511.71, 9581.56, 9607.02], [9965.16, 9985.63, 9849.57, 9904.0, 9776.36, 9725.34, 9745.88, 9626.39, 9702.97, 9715.82, 9789.54, 9668.28, 9570.65, 9603.71, 9561.48, 9628.83, 9719.98, 9740.77, 9667.66, 9585.56, 9608.57, 9617.23], [9965.16, 9861.59, 9891.21, 9906.96, 9914.84, 9892.14, 9914.03, 10042.42, 9937.84, 9937.65, 10039.53, 10096.19, 10012.06, 9942.06, 9857.31, 9772.83, 9694.48, 9759.57, 9793.06, 9893.21, 9750.43, 9624.58], [9965.16, 9950.19, 10007.21, 10032.93, 10010.02, 10114.94, 10131.37, 10105.38, 10091.95, 10003.16, 9901.22, 9924.14, 9965.97, 9944.69, 9815.36, 9734.44, 9705.31, 9673.06, 9614.79, 9714.51, 9703.63, 9634.52], [9965.16, 9994.89, 9972.15, 10006.3, 9988.25, 9912.17, 9886.12, 10028.04, 9992.47, 10034.08, 9992.46, 9904.26, 9855.68, 9894.2, 9928.88, 9939.92, 9854.86, 9907.56, 9905.94, 9820.88, 9788.15, 9642.87], [9965.16, 9864.7, 9909.47, 9874.62, 9914.81, 9871.88, 9884.04, 9926.99, 9961.29, 9930.32, 9752.68, 9688.62, 9716.01, 9687.32, 9633.88, 9718.58, 9674.38, 9663.98, 9628.49, 9601.5, 9644.15, 9650.76], [9965.16, 9906.95, 9786.35, 9758.88, 9801.43, 9864.13, 9628.01, 9704.93, 9739.17, 9700.4, 9697.95, 9805.92, 9661.62, 9724.77, 9754.93, 9710.47, 9698.86, 9592.82, 9604.21, 9532.94, 9542.02, 9658.04], [9965.16, 9854.18, 9807.59, 9815.77, 9852.36, 9858.6, 9866.0, 10030.63, 10010.71, 10005.04, 9953.25, 9878.63, 9752.81, 9692.32, 9705.63, 9620.68, 9642.23, 9579.4, 9571.55, 9632.47, 9566.27, 9665.19], [9965.16, 9908.44, 9946.0, 9903.55, 9909.24, 9908.11, 9837.67, 9850.49, 9846.91, 9831.68, 9849.47, 9842.47, 9903.43, 9936.19, 9933.94, 9970.31, 9905.92, 9826.38, 9935.79, 9812.46, 9764.95, 9672.78], [9965.16, 9867.79, 9925.49, 9918.39, 9903.78, 9835.14, 9834.58, 9796.29, 9759.58, 9807.41, 9930.52, 9977.41, 9944.18, 9870.99, 9779.58, 9832.11, 9746.37, 9729.04, 9802.52, 9727.07, 9683.21, 9679.28], [9965.16, 9916.59, 9802.14, 9761.38, 9709.53, 9669.88, 9631.61, 9589.22, 9573.44, 9546.2, 9519.32, 9595.7, 9578.13, 9621.95, 9670.4, 9605.38, 9612.62, 9522.31, 9479.32, 9564.37, 9590.69, 9685.45], [9965.16, 10030.3, 10023.26, 10040.18, 10092.87, 10276.49, 10204.14, 10165.76, 10202.08, 10138.76, 10083.57, 10016.02, 10030.0, 9930.01, 9919.32, 9931.11, 9890.08, 9794.54, 9752.95, 9709.92, 9682.01, 9693.15], [9965.16, 10005.13, 9796.15, 9739.53, 9801.9, 9838.21, 9797.61, 9697.28, 9730.39, 9733.22, 9779.07, 9666.58, 9688.25, 9608.58, 9639.81, 9624.49, 9628.75, 9744.63, 9773.87, 9817.34, 9654.1, 9698.75], [9965.16, 10049.38, 10122.51, 10209.87, 10242.17, 10275.96, 10243.44, 10137.51, 10161.59, 10076.62, 10188.83, 10263.45, 10122.33, 10059.88, 10092.72, 10046.06, 10031.97, 9942.4, 9832.99, 9896.92, 9784.51, 9705.12], [9965.16, 9967.4, 9993.57, 9994.89, 9985.47, 9966.11, 9828.1, 9766.55, 9783.83, 9788.47, 9739.66, 9748.84, 9836.85, 9952.42, 9997.15, 10026.82, 9875.97, 9856.4, 9733.03, 9709.03, 9819.18, 9710.44], [9965.16, 9998.96, 10031.01, 10067.8, 10040.97, 10122.6, 10099.47, 10125.16, 10106.01, 10071.04, 10021.54, 10127.87, 10021.63, 9924.33, 9964.74, 9872.77, 9830.42, 9832.12, 9751.72, 9750.39, 9760.08, 9717.18], [9965.16, 9864.09, 9816.68, 9828.0, 9856.19, 9792.44, 9918.87, 9940.24, 10019.29, 10078.66, 10096.03, 10099.38, 10184.75, 10232.33, 10266.05, 10136.0, 9966.51, 9890.71, 9875.11, 9854.87, 9775.1, 9724.1], [9965.16, 9888.25, 9836.37, 9893.8, 9914.95, 9764.17, 9798.83, 9671.97, 9697.28, 9862.56, 9781.44, 9721.34, 9722.8, 9763.99, 9706.61, 9701.63, 9713.65, 9795.16, 9841.08, 9833.23, 9741.86, 9730.97], [9965.16, 9963.55, 9970.67, 9951.0, 9894.64, 9942.25, 9908.4, 9955.7, 9961.7, 9906.91, 9838.99, 9848.72, 9771.94, 9839.34, 9804.44, 9966.62, 9973.52, 10023.77, 9849.51, 9788.59, 9792.29, 9737.48], [9965.16, 9956.39, 9895.85, 9790.98, 9763.17, 9831.34, 9822.25, 9793.04, 9839.24, 9926.85, 9952.11, 9956.15, 9990.18, 9868.01, 9788.65, 9766.85, 9686.42, 9641.47, 9751.56, 9667.19, 9707.72, 9741.63], [9965.16, 10037.04, 9985.57, 9870.62, 9853.57, 9771.32, 9642.67, 9622.28, 9617.07, 9677.24, 9755.22, 9716.55, 9759.46, 9738.01, 9791.24, 9772.38, 9725.73, 9703.06, 9589.28, 9788.66, 9810.69, 9747.76], [9965.16, 9978.2, 10076.28, 10012.26, 9945.04, 9913.4, 9865.46, 9832.9, 9913.94, 9889.31, 9989.5, 10047.1, 9948.02, 9977.33, 9979.99, 9990.76, 9953.69, 9894.59, 9824.92, 9829.24, 9809.05, 9752.84], [9965.16, 9870.95, 9816.01, 9772.75, 9764.46, 9761.25, 9737.36, 9739.75, 9727.99, 9705.83, 9730.51, 9718.15, 9797.52, 9754.64, 9701.15, 9606.47, 9677.44, 9764.74, 9715.79, 9646.34, 9707.71, 9758.99], [9965.16, 9847.57, 9892.11, 9867.53, 9907.56, 9737.15, 9724.87, 9756.19, 9711.79, 9632.42, 9694.3, 9752.95, 9701.13, 9673.79, 9773.04, 9775.87, 9739.52, 9710.64, 9808.67, 9670.12, 9784.8, 9764.25], [9965.16, 9830.25, 9763.08, 9708.86, 9795.99, 9821.2, 9826.33, 9805.84, 9829.88, 9934.29, 9867.45, 9815.45, 9794.31, 9815.15, 9825.96, 9843.74, 9771.96, 9865.48, 9838.41, 9841.02, 9779.1, 9768.2], [9965.16, 10133.55, 9971.7, 9918.63, 10012.84, 9978.64, 9994.58, 9967.48, 9934.82, 9940.61, 9843.86, 9765.19, 9622.47, 9498.68, 9597.71, 9710.13, 9830.95, 9869.41, 9885.5, 9878.55, 9816.21, 9772.27], [9965.16, 9932.04, 9901.98, 9963.6, 9955.36, 9942.98, 10028.5, 10080.51, 10112.68, 10072.25, 9951.4, 9970.1, 10058.0, 10066.47, 9990.41, 9954.53, 9888.85, 9856.88, 9819.97, 9878.99, 9794.65, 9776.34], [9965.16, 9920.65, 9906.81, 9841.23, 9721.52, 9772.46, 9699.94, 9675.29, 9627.54, 9621.03, 9601.74, 9504.75, 9507.75, 9535.63, 9583.23, 9620.9, 9551.69, 9570.29, 9596.84, 9710.22, 9749.42, 9780.76], [9965.16, 10010.52, 9960.24, 9929.42, 10034.84, 10077.22, 9984.96, 10024.73, 10009.3, 10018.65, 9994.44, 9939.78, 9940.84, 10032.21, 10030.63, 10005.51, 9957.13, 9878.95, 9819.49, 9707.99, 9739.76, 9786.04], [9965.16, 9876.12, 9903.06, 9941.4, 9991.33, 9930.98, 9866.57, 9831.43, 9857.65, 10001.98, 9948.16, 9791.12, 9798.09, 9781.89, 9850.15, 9930.28, 9933.71, 9931.16, 9807.44, 9825.64, 9873.78, 9792.11], [9965.16, 9838.81, 9842.22, 9768.1, 9775.21, 9760.73, 9825.69, 9762.03, 9852.52, 9848.18, 9828.07, 9806.79, 9722.43, 9694.5, 9670.97, 9696.25, 9789.52, 9793.38, 9831.54, 9902.91, 9748.22, 9796.86], [9965.16, 9912.59, 9952.02, 9866.44, 9921.88, 9976.96, 9987.38, 10000.19, 9954.43, 9849.29, 9886.05, 9903.45, 9823.73, 9838.28, 9836.34, 9932.88, 9792.19, 9818.36, 9817.11, 9822.77, 9861.43, 9800.89], [9965.16, 9913.93, 9995.85, 9838.53, 9870.5, 9854.11, 9763.87, 9775.69, 9757.75, 9716.93, 9708.16, 9707.73, 9747.31, 9683.7, 9698.12, 9661.27, 9706.26, 9679.25, 9793.3, 9727.73, 9852.2, 9804.49], [9965.16, 10035.87, 10025.54, 10066.39, 10066.63, 10014.22, 10124.7, 10165.14, 10191.64, 10131.51, 10080.87, 9974.8, 9853.67, 9767.63, 9755.07, 9793.24, 9666.31, 9625.61, 9627.24, 9599.59, 9603.25, 9809.23], [9965.16, 9985.92, 9953.91, 9946.24, 9867.9, 9981.12, 9881.16, 9917.97, 9949.86, 9851.94, 9827.16, 9818.58, 9728.11, 9726.9, 9717.05, 9685.71, 9681.98, 9756.89, 9733.43, 9811.08, 9824.3, 9812.72], [9965.16, 9866.59, 9912.82, 9894.3, 9825.65, 9874.73, 9960.68, 10007.71, 9959.29, 9948.34, 10023.85, 10066.15, 10118.29, 10103.8, 10051.4, 10049.85, 9973.79, 9920.5, 9903.29, 9896.8, 9754.57, 9817.48], [9965.16, 9986.34, 10016.65, 10056.36, 10034.74, 10018.33, 9879.38, 9902.04, 9871.17, 9796.62, 9831.62, 9764.76, 9764.62, 9679.97, 9748.82, 9730.87, 9651.07, 9698.21, 9765.83, 9781.91, 9855.49, 9822.93], [9965.16, 10059.31, 10207.85, 10138.72, 10020.39, 9942.73, 9886.73, 9822.78, 9758.04, 9837.68, 9783.96, 9743.03, 9705.86, 9738.85, 9749.11, 9789.6, 9711.94, 9678.41, 9631.71, 9626.57, 9743.58, 9827.94], [9965.16, 9985.62, 9896.12, 9828.1, 9885.82, 9921.02, 9919.89, 9950.17, 9984.04, 10009.08, 10063.37, 10082.6, 10063.9, 10065.38, 10100.43, 10005.04, 9971.56, 10059.77, 9888.01, 9932.7, 9910.8, 9832.94], [9965.16, 9921.92, 9876.62, 9853.3, 9935.01, 9774.46, 9702.5, 9724.36, 9773.02, 9768.02, 9878.78, 9949.88, 9902.24, 9909.61, 9857.66, 9890.97, 9886.44, 9863.93, 9893.93, 9836.73, 9864.32, 9837.34], [9965.16, 10095.93, 9983.56, 9964.03, 9940.77, 9971.3, 9978.78, 9939.56, 9904.31, 9845.88, 9865.7, 9834.53, 9772.34, 9755.06, 9705.42, 9717.15, 9675.78, 9689.25, 9718.55, 9803.57, 9832.66, 9841.74]];
+const FTSE_HM  = [8861.24, 8902.23, 8943.22, 8984.21, 9025.21, 9066.2, 9107.19, 9148.18, 9189.17, 9230.17, 9271.16, 9312.15, 9353.14, 9394.13, 9435.12, 9476.12, 9517.11, 9558.1, 9599.09, 9640.08, 9681.08, 9722.07, 9763.06, 9804.05, 9845.04, 9886.04, 9927.03, 9968.02, 10009.01, 10050.0, 10091.0, 10131.99, 10172.98, 10213.97, 10254.96, 10295.96, 10336.95, 10377.94, 10418.93, 10459.92, 10500.91, 10541.91, 10582.9, 10623.89, 10664.88, 10705.87, 10746.87, 10787.86, 10828.85, 10869.84, 10910.83, 10951.83, 10992.82, 11033.81, 11074.8, 11115.79, 11156.79, 11197.78, 11238.77, 11279.76];
+const FTSE_HC  = [2, 0, 2, 3, 3, 7, 6, 7, 19, 19, 38, 39, 64, 66, 75, 108, 145, 189, 229, 249, 305, 333, 420, 433, 446, 482, 469, 518, 495, 510, 517, 481, 478, 430, 389, 339, 295, 232, 239, 183, 150, 118, 103, 88, 71, 48, 40, 33, 22, 18, 16, 11, 7, 3, 2, 2, 1, 0, 1, 2];
+
+const NK_P5  = [53749.62, 54282.51, 54266.76, 54435.16, 53806.03, 53039.21, 52221.53, 53581.29, 54554.48, 51266.66, 50851.96, 51857.47, 51119.77, 50948.69, 48953.5, 49040.74, 47928.8, 48146.96, 47929.8, 46086.63, 45674.54, 45157.07];
+const NK_P25 = [53749.62, 52285.77, 51288.62, 51041.43, 48640.14, 49040.24, 48459.22, 49234.64, 48178.04, 49433.28, 47758.8, 48248.76, 47843.64, 46888.6, 47004.11, 49400.48, 49247.3, 48767.59, 49408.58, 48918.62, 50366.15, 50050.81];
+const NK_P50 = [53749.62, 53696.18, 53377.63, 53610.08, 52106.05, 52963.49, 54178.76, 54223.65, 53599.68, 51002.94, 51031.35, 50227.37, 50019.99, 50772.2, 53430.8, 51663.84, 51619.52, 53178.75, 53085.45, 52787.62, 53484.65, 53764.7];
+const NK_P75 = [53749.62, 53927.49, 52288.26, 51726.45, 52129.47, 53334.15, 55417.8, 55356.81, 54652.69, 56224.76, 55456.75, 55727.16, 57267.08, 56709.05, 56471.47, 54732.88, 56058.11, 56318.26, 55468.94, 55525.78, 57472.99, 57855.83];
+const NK_P95 = [53749.62, 56994.46, 59139.19, 61423.54, 61371.95, 62134.27, 61980.55, 59294.36, 59591.31, 57280.09, 59574.52, 60649.23, 60118.81, 60251.27, 62545.53, 63689.99, 65264.52, 65600.05, 65781.04, 64042.83, 65244.69, 64002.23];
+const NK_SAMP= [[53749.62, 52283.83, 51282.9, 52851.09, 50165.0, 49731.53, 49897.65, 48284.47, 47429.33, 47583.34, 45578.83, 45142.13, 43479.26, 43730.62, 40741.35, 41669.99, 39967.9, 38758.63, 38297.76, 37324.61, 36489.85, 36290.77], [53749.62, 53138.55, 53945.07, 53278.12, 52340.48, 50525.07, 49406.61, 50334.15, 48750.97, 48255.19, 47185.31, 45370.22, 44817.1, 42999.89, 44386.03, 43076.13, 43674.19, 44280.87, 43677.99, 42841.7, 41878.9, 41142.61], [53749.62, 53078.99, 51400.72, 49557.59, 49673.02, 51561.37, 50377.22, 49992.24, 49484.63, 48681.58, 48987.57, 48309.59, 46742.1, 46221.19, 48089.05, 47888.79, 47280.2, 47012.04, 46681.54, 44618.89, 41988.45, 41928.93], [53749.62, 56075.39, 56365.74, 55261.95, 56073.39, 55609.98, 56009.73, 55018.0, 55349.99, 53443.2, 53839.23, 52564.19, 52075.97, 54032.8, 53891.15, 51775.71, 47277.67, 47007.26, 45112.81, 43711.39, 44815.11, 42659.95], [53749.62, 54937.58, 54240.87, 53847.12, 50547.23, 50235.4, 50432.35, 51433.65, 50276.69, 51913.86, 50916.67, 49079.03, 50440.27, 48889.32, 47023.1, 45559.59, 44608.82, 44702.19, 43018.02, 42915.92, 43309.68, 43253.88], [53749.62, 54274.68, 55663.87, 54934.04, 53977.11, 52859.74, 53114.5, 53790.98, 54875.98, 53302.67, 53024.85, 50864.42, 48427.56, 49131.76, 48661.24, 47662.16, 47723.64, 47734.95, 47289.75, 45340.29, 44901.26, 43631.83], [53749.62, 54138.78, 54583.51, 53225.33, 53065.65, 54278.85, 54324.01, 52514.37, 50960.15, 51622.78, 52222.01, 48962.69, 48443.17, 47955.9, 48833.33, 46851.84, 48835.02, 48094.23, 46538.74, 46563.16, 45850.83, 44042.86], [53749.62, 52118.56, 51739.35, 50323.98, 49483.02, 48775.39, 46928.11, 45967.51, 46800.38, 47807.09, 47572.5, 47300.49, 45478.04, 44075.62, 42670.36, 43816.21, 45704.85, 46952.48, 45736.39, 44682.63, 44479.97, 44422.74], [53749.62, 51541.64, 50927.33, 50805.74, 49897.22, 48800.7, 48536.47, 47247.75, 46109.23, 46328.46, 46259.16, 45733.33, 46044.64, 45856.11, 45987.85, 45539.43, 44695.66, 45335.56, 44475.47, 44484.11, 44583.29, 44704.9], [53749.62, 53959.69, 53325.8, 52408.11, 52928.82, 53635.78, 52903.58, 54050.48, 54073.5, 52781.75, 53040.34, 52185.37, 49489.09, 47769.54, 47525.78, 48118.83, 48562.92, 48033.19, 46199.99, 45125.1, 45116.49, 44910.51], [53749.62, 54282.51, 54266.76, 54435.16, 53806.03, 53039.21, 52221.53, 53581.29, 54554.48, 51266.66, 50851.96, 51857.47, 51119.77, 50948.69, 48953.5, 49040.74, 47928.8, 48146.96, 47929.8, 46086.63, 45674.54, 45157.07], [53749.62, 54180.35, 52177.82, 51300.05, 50360.54, 52389.87, 53384.93, 52329.0, 51058.41, 49884.02, 50409.39, 50043.53, 46915.61, 47755.22, 46384.75, 43803.62, 44935.48, 46754.65, 46971.16, 46281.05, 45699.75, 45357.95], [53749.62, 54163.9, 55050.18, 55432.56, 55566.25, 55968.53, 54296.17, 52824.83, 52977.9, 52258.66, 50912.17, 50300.55, 49733.82, 48731.18, 49751.84, 48760.17, 48654.85, 46773.84, 45904.87, 46707.22, 45399.66, 45633.46], [53749.62, 52626.37, 53065.97, 53086.61, 50540.88, 53074.37, 52975.47, 53052.71, 52561.31, 51837.63, 51744.49, 50472.2, 50376.93, 50459.07, 50190.62, 50655.51, 48861.08, 49123.46, 48846.58, 46527.33, 46693.03, 45812.34], [53749.62, 55097.83, 51380.81, 51620.99, 51213.5, 50195.78, 48687.38, 48881.94, 49543.28, 49683.75, 49595.78, 49018.3, 49568.68, 47833.02, 46821.27, 46766.16, 44997.44, 47292.23, 46687.32, 46778.84, 47979.0, 45980.38], [53749.62, 53559.99, 53341.29, 53327.29, 51505.42, 52602.38, 51790.48, 51809.81, 50405.8, 50235.42, 51025.05, 49897.0, 47601.66, 46399.65, 46116.91, 46730.41, 45407.42, 45916.81, 46155.75, 46014.85, 46874.55, 46142.61], [53749.62, 53579.98, 52510.54, 50543.43, 50960.59, 50586.95, 49156.0, 47621.31, 47929.06, 48780.22, 49318.33, 49183.76, 47326.37, 48343.28, 47915.2, 48399.89, 49575.52, 49267.78, 50659.32, 50192.88, 48872.16, 46299.07], [53749.62, 51728.66, 50795.15, 53048.75, 53238.78, 52853.28, 54219.26, 52249.51, 53206.31, 52254.02, 51869.88, 52768.54, 53282.24, 53395.01, 52921.66, 53412.38, 50344.08, 49318.84, 48273.02, 47449.91, 47605.12, 46479.03], [53749.62, 53672.5, 52615.96, 54790.68, 55899.43, 55395.86, 55789.74, 55560.99, 54955.65, 53188.93, 55009.17, 54363.35, 53866.73, 51594.17, 51323.74, 51307.76, 51030.36, 50045.15, 50218.87, 49039.87, 48082.56, 46630.95], [53749.62, 51976.83, 53455.59, 53168.52, 52761.1, 52035.12, 53778.0, 53974.94, 53298.04, 53625.97, 52078.34, 52082.41, 52473.11, 50875.2, 49023.44, 48912.13, 49465.18, 50079.9, 49393.08, 48918.57, 47502.07, 46755.97], [53749.62, 53443.29, 53314.69, 52708.17, 54090.8, 51614.49, 50199.94, 48859.77, 48814.68, 47826.78, 48184.3, 47105.54, 45597.23, 45569.8, 45756.65, 44801.8, 45559.88, 45603.79, 45955.43, 45509.27, 46185.39, 46903.31], [53749.62, 52214.89, 54589.99, 54208.51, 52989.64, 53252.81, 54270.43, 54943.73, 54648.51, 52030.37, 49893.31, 48236.89, 47580.83, 46257.71, 45372.21, 43936.68, 43495.89, 44087.05, 45720.78, 46822.36, 45485.52, 47021.78], [53749.62, 55622.4, 56273.8, 55933.22, 55029.63, 53674.64, 52535.05, 52157.38, 49009.58, 48271.16, 47820.81, 48941.45, 48151.28, 48129.1, 48477.83, 49282.49, 47648.11, 47182.76, 47515.45, 48401.98, 46689.02, 47167.31], [53749.62, 55147.94, 56630.88, 56655.27, 57334.37, 58816.91, 58090.59, 56403.43, 55176.38, 54956.17, 54484.07, 54171.44, 52040.17, 51387.47, 49083.78, 45254.07, 46262.85, 46405.04, 45413.07, 46993.56, 46775.08, 47336.46], [53749.62, 54158.54, 54323.3, 53147.75, 55457.81, 54561.96, 55513.85, 54912.59, 54916.05, 53032.62, 51518.79, 51330.43, 49355.73, 46463.68, 44751.4, 44554.34, 43238.29, 44831.92, 46511.3, 47159.63, 47037.01, 47437.73], [53749.62, 54452.97, 53729.33, 54714.05, 53606.93, 53280.9, 55876.04, 53540.87, 54046.61, 52768.33, 51718.11, 51649.59, 50648.05, 50809.55, 51155.42, 48150.43, 49948.69, 49945.02, 49983.03, 49832.22, 48758.58, 47567.94], [53749.62, 53147.22, 54240.92, 54298.85, 53810.29, 54959.82, 52058.85, 50913.41, 51249.26, 49567.11, 47439.22, 45840.68, 46207.74, 44926.59, 45211.82, 46068.21, 45784.98, 46980.0, 47183.41, 46564.43, 47817.73, 47699.27], [53749.62, 52192.76, 51717.38, 49300.21, 50760.34, 50459.54, 50339.67, 50211.71, 49606.63, 49931.51, 50194.24, 49937.12, 47935.65, 47155.94, 47076.59, 47988.74, 47370.58, 47919.4, 48459.27, 48864.86, 48886.92, 47818.86], [53749.62, 54013.29, 52465.48, 51090.38, 52018.23, 51898.86, 51455.5, 50635.45, 51027.05, 51193.32, 49511.84, 50113.61, 50239.22, 48679.23, 49550.04, 48549.34, 48689.77, 48404.19, 47023.89, 47597.79, 47987.61, 47927.73], [53749.62, 54095.23, 53459.21, 52635.09, 52329.74, 52960.19, 52359.72, 53627.66, 52246.72, 52521.17, 51592.62, 52224.99, 53079.95, 52684.47, 52030.47, 51581.72, 51102.05, 49300.54, 49631.66, 48283.48, 48927.49, 48046.07], [53749.62, 49690.62, 49399.23, 49032.6, 49302.46, 48936.89, 49208.45, 47974.97, 48453.9, 49669.71, 48816.81, 49848.45, 50371.07, 51329.17, 49374.52, 50786.9, 50413.82, 51824.57, 51282.07, 49509.6, 48632.64, 48155.92], [53749.62, 52835.8, 51685.86, 50588.85, 51042.13, 52098.4, 50916.2, 50038.99, 48339.02, 46260.85, 45618.48, 46101.1, 45154.96, 44817.2, 45810.79, 45512.61, 47517.47, 48095.01, 48386.54, 49134.59, 49197.28, 48273.89], [53749.62, 55986.46, 56590.02, 55103.3, 55181.01, 53516.34, 52108.36, 50198.16, 51140.68, 51960.33, 49684.0, 51589.27, 50047.46, 50552.38, 50727.5, 50566.3, 48768.39, 50094.9, 50792.68, 51097.4, 50153.65, 48403.36], [53749.62, 54584.28, 54780.95, 55178.46, 54268.73, 52173.91, 49784.73, 48084.74, 48266.39, 47943.25, 47564.98, 48091.93, 47479.3, 48853.24, 50426.05, 51107.32, 49929.36, 49076.14, 47808.34, 47622.08, 46515.65, 48507.98], [53749.62, 53283.09, 52434.27, 52128.74, 52014.69, 53992.1, 52051.18, 53001.49, 53613.14, 52669.2, 51713.72, 51829.1, 51522.43, 52505.03, 51708.79, 51914.41, 53084.96, 52675.59, 52447.63, 51674.34, 49966.62, 48626.67], [53749.62, 54288.57, 53986.12, 54518.39, 55809.29, 55757.75, 54686.1, 54541.1, 54830.96, 53788.18, 55239.28, 54459.64, 53334.62, 52492.36, 52526.57, 52729.58, 53102.02, 53874.04, 52615.27, 51025.39, 49952.17, 48721.73], [53749.62, 54257.42, 57292.54, 57277.33, 57835.89, 60491.24, 59551.72, 59334.13, 59644.64, 59041.33, 58480.05, 56075.65, 54769.9, 55357.38, 53993.53, 52644.05, 52084.4, 51535.8, 50342.98, 49257.18, 48785.83, 48850.21], [53749.62, 55682.29, 54230.72, 51738.57, 50732.02, 51324.7, 50529.23, 50076.76, 49222.55, 48942.4, 50544.4, 51616.47, 51392.77, 52248.98, 51805.35, 49718.33, 48672.37, 48129.46, 48843.65, 49709.68, 49546.24, 48954.46], [53749.62, 52375.18, 53691.86, 52950.72, 53525.6, 53315.09, 53113.94, 53218.32, 52277.84, 51013.67, 50876.01, 51821.52, 51908.85, 50224.86, 48008.45, 47296.63, 47038.51, 48445.83, 48019.3, 49583.46, 48291.51, 49038.93], [53749.62, 53626.46, 52129.81, 52155.71, 51539.26, 51930.18, 51846.06, 51617.34, 50329.75, 49824.78, 49342.09, 48661.43, 49724.83, 50656.72, 48872.89, 49510.14, 51039.44, 50831.66, 52001.36, 51400.7, 49533.99, 49113.66], [53749.62, 53919.52, 51284.97, 51551.32, 53287.53, 54728.43, 55050.74, 55618.29, 55024.12, 57137.99, 56786.95, 58572.0, 56968.77, 56821.09, 54611.38, 54107.58, 54116.28, 54792.08, 54505.67, 50431.45, 50434.3, 49204.0], [53749.62, 51587.42, 49599.53, 49397.18, 47640.56, 47911.65, 46618.72, 47952.77, 49061.81, 49131.14, 49693.53, 49859.19, 49586.41, 48296.82, 46660.68, 47004.22, 47631.41, 48062.96, 48368.51, 48737.99, 49218.23, 49294.25], [53749.62, 50865.15, 49637.04, 50116.93, 48803.56, 47654.52, 47170.23, 47545.42, 47556.77, 48435.52, 47398.92, 46545.5, 45516.94, 45950.19, 46236.87, 46194.04, 46096.34, 48867.94, 49638.97, 48488.89, 50286.5, 49364.97], [53749.62, 52508.32, 52314.58, 52400.72, 51734.28, 52109.25, 52331.98, 52819.02, 51545.42, 50928.75, 50597.99, 49100.33, 48108.83, 49100.88, 49217.8, 47975.98, 46751.31, 45374.36, 46602.68, 46458.9, 47740.98, 49449.93], [53749.62, 53199.31, 52182.76, 49945.48, 51522.66, 50985.16, 52772.72, 52759.27, 52500.09, 52694.63, 51831.68, 52773.97, 51318.03, 50853.01, 50957.06, 50241.86, 50284.46, 51112.49, 49997.93, 50467.58, 49021.16, 49544.7], [53749.62, 52478.84, 51463.27, 52269.19, 50761.92, 52291.13, 52346.45, 51427.99, 51219.17, 51505.68, 52849.65, 52462.31, 50932.06, 51950.83, 53300.59, 52393.51, 50117.65, 50518.86, 51173.81, 51710.37, 51069.22, 49638.48], [53749.62, 53447.29, 51991.97, 53620.29, 51242.12, 52167.88, 52204.1, 49642.18, 48268.57, 48543.5, 48028.93, 48038.24, 47854.06, 50095.15, 48503.0, 48246.76, 47620.0, 48727.01, 49998.03, 52589.91, 50735.61, 49717.1], [53749.62, 52230.47, 52257.98, 53027.98, 52458.16, 52167.26, 51937.84, 51519.11, 50708.11, 51354.15, 51400.57, 52667.19, 53244.8, 53501.95, 53162.92, 53025.01, 52602.88, 53623.64, 52343.78, 50591.67, 50887.33, 49796.46], [53749.62, 53412.62, 52925.55, 51833.68, 49723.78, 50355.43, 49205.95, 49771.98, 48317.2, 47212.43, 47175.42, 49679.49, 50504.93, 50680.16, 50954.79, 50805.45, 51287.13, 51128.34, 49057.49, 51604.21, 49909.92, 49882.51], [53749.62, 51255.86, 52067.45, 51986.38, 51562.41, 51795.93, 51742.08, 52546.3, 51971.75, 51124.7, 52018.12, 52261.35, 53073.7, 53154.16, 52156.37, 50639.04, 50800.68, 52350.02, 51340.82, 51673.0, 50757.24, 49979.5], [53749.62, 52285.77, 51288.62, 51041.43, 48640.14, 49040.24, 48459.22, 49234.64, 48178.04, 49433.28, 47758.8, 48248.76, 47843.64, 46888.6, 47004.11, 49400.48, 49247.3, 48767.59, 49408.58, 48918.62, 50366.15, 50050.81], [53749.62, 53270.37, 53142.41, 53530.22, 53471.6, 54110.39, 53105.73, 53402.7, 53367.17, 51497.27, 50993.18, 51814.56, 50093.78, 48501.78, 48072.07, 48048.95, 47388.11, 46529.32, 46390.7, 47447.85, 50695.68, 50126.95], [53749.62, 53041.5, 50765.69, 52628.75, 52279.87, 52378.03, 51710.53, 51828.42, 49922.36, 51195.56, 53312.33, 54339.12, 53148.74, 52986.57, 53404.15, 52006.09, 50798.93, 51266.57, 52373.59, 51305.5, 50333.84, 50218.24], [53749.62, 52774.6, 53812.13, 53590.25, 53971.02, 52783.71, 53761.13, 52525.42, 51464.87, 48761.78, 49036.52, 48894.97, 51270.97, 50827.83, 50341.75, 50405.55, 48976.1, 48333.92, 48453.76, 48823.79, 49529.55, 50292.94], [53749.62, 52272.71, 51097.92, 52762.08, 51237.56, 49110.07, 50762.63, 49382.9, 48394.58, 48463.92, 49292.5, 49461.7, 50518.97, 49931.26, 48357.31, 52002.19, 51787.0, 50679.0, 51913.74, 52594.43, 52954.53, 50372.43], [53749.62, 53698.51, 52212.58, 52876.15, 53134.36, 52078.3, 54059.13, 52480.89, 52962.74, 51776.99, 51451.2, 50449.18, 51095.85, 50496.58, 51514.78, 50622.32, 48425.88, 47997.37, 49197.91, 49041.68, 50428.22, 50470.54], [53749.62, 54086.9, 54728.7, 54348.89, 53177.92, 53670.91, 51024.1, 52275.15, 51967.09, 52959.43, 52984.3, 53145.49, 53669.14, 53250.48, 53985.82, 52046.91, 52040.2, 51379.92, 50864.9, 51655.26, 53438.63, 50553.55], [53749.62, 52709.43, 53283.65, 51958.12, 52063.39, 51155.28, 51010.07, 52599.7, 52752.41, 54985.65, 54699.89, 56105.26, 56914.54, 56991.7, 54806.44, 52897.03, 54043.25, 54659.47, 54115.08, 52327.28, 52732.02, 50622.96], [53749.62, 53972.06, 55038.94, 52482.59, 52613.73, 52662.16, 53264.95, 52276.32, 50329.71, 50090.47, 49826.0, 48769.0, 49355.61, 49939.37, 50349.74, 49442.64, 48000.91, 47657.02, 47972.59, 49209.41, 49751.98, 50698.89], [53749.62, 53578.64, 54047.65, 54222.91, 53002.72, 54595.69, 53912.09, 54024.7, 53566.14, 55539.44, 54635.64, 53736.92, 53436.0, 52927.98, 52432.54, 52100.43, 52213.7, 52412.29, 50952.14, 51612.32, 51277.51, 50762.27]];
+const NK_HM  = [36695.73, 37505.66, 38315.58, 39125.5, 39935.43, 40745.35, 41555.28, 42365.2, 43175.13, 43985.05, 44794.97, 45604.9, 46414.82, 47224.75, 48034.67, 48844.59, 49654.52, 50464.44, 51274.37, 52084.29, 52894.22, 53704.14, 54514.06, 55323.99, 56133.91, 56943.84, 57753.76, 58563.69, 59373.61, 60183.53, 60993.46, 61803.38, 62613.31, 63423.23, 64233.15, 65043.08, 65853.0, 66662.93, 67472.85, 68282.78, 69092.7, 69902.62, 70712.55, 71522.47, 72332.4, 73142.32, 73952.24, 74762.17, 75572.09, 76382.02, 77191.94, 78001.87, 78811.79, 79621.71, 80431.64, 81241.56, 82051.49, 82861.41, 83671.34, 84481.26];
+const NK_HC  = [1, 2, 4, 9, 15, 20, 52, 54, 89, 98, 166, 197, 266, 309, 337, 407, 479, 499, 586, 509, 566, 561, 553, 523, 490, 458, 413, 394, 352, 315, 224, 218, 184, 130, 103, 96, 70, 63, 48, 27, 28, 23, 14, 10, 9, 8, 5, 5, 4, 2, 1, 1, 0, 0, 0, 1, 0, 0, 0, 2];
+
+// ── PLOTLY THEME ───────────────────────────────────────────────────────────
+const LAYOUT_BASE = {
+  paper_bgcolor:'transparent', plot_bgcolor:'rgba(13,19,33,0.8)',
+  font:{family:'Inter, JetBrains Mono',color:'#94a3b8',size:11},
+  xaxis:{gridcolor:'rgba(255,255,255,0.05)',zerolinecolor:'rgba(255,255,255,0.1)'},
+  yaxis:{gridcolor:'rgba(255,255,255,0.05)',zerolinecolor:'rgba(255,255,255,0.1)'},
+  margin:{t:20,r:20,b:40,l:60},
+  showlegend:true,
+  legend:{bgcolor:'rgba(0,0,0,0.3)',bordercolor:'rgba(255,255,255,0.1)',borderwidth:1,font:{size:10}}
+};
+const CFG = {responsive:true, displayModeBar:false};
+
+function fanTraces(days, p5,p25,p50,p75,p95, samp, color, startPrice) {
+  const traces = [];
+  // Sample paths (faint)
+  samp.forEach(s => traces.push({
+    x:days,y:s,mode:'lines',line:{color:color.replace(')',',0.06)').replace('rgb','rgba'),width:0.8},
+    showlegend:false,hoverinfo:'skip'
+  }));
+  // Bands
+  traces.push({
+    x:[...days,...[...days].reverse()],
+    y:[...p95,...[...p5].reverse()],
+    fill:'toself',fillcolor:color.replace(')',',0.08)').replace('rgb','rgba'),
+    line:{color:'transparent'},name:'P5–P95',showlegend:true
+  });
+  traces.push({
+    x:[...days,...[...days].reverse()],
+    y:[...p75,...[...p25].reverse()],
+    fill:'toself',fillcolor:color.replace(')',',0.18)').replace('rgb','rgba'),
+    line:{color:'transparent'},name:'P25–P75',showlegend:true
+  });
+  // Median
+  traces.push({x:days,y:p50,mode:'lines',line:{color:color,width:2.5},name:'Median'
+  });
+  // Start line
+  traces.push({x:days,y:days.map(()=>startPrice),mode:'lines',
+    line:{color:'rgba(255,255,255,0.3)',width:1,dash:'dot'},name:'Start',showlegend:false
+  });
+  return traces;
+}
+
+function histTrace(mids, counts, color) {
+  return [{
+    x:mids,y:counts,type:'bar',
+    marker:{color:color.replace(')',',0.7)').replace('rgb','rgba'),
+      line:{color:color,width:0.5}},
+    name:'Frequency',showlegend:false
+  }];
+}
+
+// ── NIFTY FAN ──────────────────────────────────────────────────────────────
+Plotly.newPlot('niftyFan',
+  fanTraces(DAYS_N,N_P5,N_P25,N_P50,N_P75,N_P95,N_SAMP,'rgb(0,212,255)',23442.25),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Trading Days (remaining in March)'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'NIFTY 50 Level',tickprefix:'₹'}
+  },CFG);
+
+Plotly.newPlot('niftyHist',
+  histTrace(N_HMIDS,N_HCOUNTS,'rgb(0,212,255)'),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Final Price at Day 15',tickprefix:'₹'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'Simulation Count'}
+  },CFG);
+
+Plotly.newPlot('spxFan',
+  fanTraces(DAYS_G,SPX_P5,SPX_P25,SPX_P50,SPX_P75,SPX_P95,SPX_SAMP,'rgb(0,212,255)',6556.3701171875),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Trading Days'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'S&P 500 Level'}
+  },CFG);
+
+Plotly.newPlot('spxHist',
+  histTrace(SPX_HM,SPX_HC,'rgb(0,212,255)'),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Final Price Day 21'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'Count'}
+  },CFG);
+
+Plotly.newPlot('ndxFan',
+  fanTraces(DAYS_G,NDX_P5,NDX_P25,NDX_P50,NDX_P75,NDX_P95,NDX_SAMP,'rgb(124,58,237)',21761.89453125),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Trading Days'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'NASDAQ Level'}
+  },CFG);
+
+Plotly.newPlot('ndxHist',
+  histTrace(NDX_HM,NDX_HC,'rgb(124,58,237)'),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Final Price Day 21'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'Count'}
+  },CFG);
+
+Plotly.newPlot('daxFan',
+  fanTraces(DAYS_G,DAX_P5,DAX_P25,DAX_P50,DAX_P75,DAX_P95,DAX_SAMP,'rgb(16,185,129)',22636.91015625),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Trading Days'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'DAX Level'}
+  },CFG);
+
+Plotly.newPlot('daxHist',
+  histTrace(DAX_HM,DAX_HC,'rgb(16,185,129)'),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Final Price Day 21'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'Count'}
+  },CFG);
+
+Plotly.newPlot('ftseFan',
+  fanTraces(DAYS_G,FTSE_P5,FTSE_P25,FTSE_P50,FTSE_P75,FTSE_P95,FTSE_SAMP,'rgb(245,158,11)',9965.16015625),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Trading Days'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'FTSE 100 Level'}
+  },CFG);
+
+Plotly.newPlot('ftseHist',
+  histTrace(FTSE_HM,FTSE_HC,'rgb(245,158,11)'),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Final Price Day 21'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'Count'}
+  },CFG);
+
+Plotly.newPlot('nkFan',
+  fanTraces(DAYS_G,NK_P5,NK_P25,NK_P50,NK_P75,NK_P95,NK_SAMP,'rgb(239,68,68)',53749.62109375),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Trading Days'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'NIKKEI 225 Level'}
+  },CFG);
+
+Plotly.newPlot('nkHist',
+  histTrace(NK_HM,NK_HC,'rgb(239,68,68)'),
+  {...LAYOUT_BASE,
+    xaxis:{...LAYOUT_BASE.xaxis,title:'Final Price Day 21'},
+    yaxis:{...LAYOUT_BASE.yaxis,title:'Count'}
+  },CFG);
+
+// TICKER
+document.getElementById('tickerInner').innerHTML = `<div class="tick-item">🇮🇳 NIFTY 50  ₹23,442.25  <span class='up'>▲2.3125015290488595%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇺🇸 S&amp;P 500  $6,556.37  <span class='dn'>▼0.37425745042546726%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇺🇸 NASDAQ  $21,761.89  <span class='dn'>▼0.8423349795105182%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇩🇪 DAX  €22,636.91  <span class='dn'>▼0.07481823944181697%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇬🇧 FTSE 100  £9,965.16  <span class='dn'>▼0.7171874384664074%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇯🇵 NIKKEI 225  ¥53,749.62  <span class='up'>▲2.865597076204209%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">📊 India VIX  25.29  <span class='neu'>↑ Elevated</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">💵 CBOE VIX  25.89  <span class='neu'>Fear Zone</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">💴 USD/INR  ₹93.85 &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🏦 FII (Mar23)  <span class='dn'>₹-10,414 Cr</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🏦 DII (Mar23)  <span class='up'>₹+12,034 Cr</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">📈 NIFTY 52W H  ₹26,958.59 &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">📉 NIFTY 52W L  ₹21,098.03 &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇩🇪 DAX VIX  31.29 &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇯🇵 NIKKEI VI  36.35 &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇮🇳 NIFTY 50  ₹23,442.25  <span class='up'>▲2.3125015290488595%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇺🇸 S&amp;P 500  $6,556.37  <span class='dn'>▼0.37425745042546726%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇺🇸 NASDAQ  $21,761.89  <span class='dn'>▼0.8423349795105182%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇩🇪 DAX  €22,636.91  <span class='dn'>▼0.07481823944181697%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇬🇧 FTSE 100  £9,965.16  <span class='dn'>▼0.7171874384664074%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇯🇵 NIKKEI 225  ¥53,749.62  <span class='up'>▲2.865597076204209%</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">📊 India VIX  25.29  <span class='neu'>↑ Elevated</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">💵 CBOE VIX  25.89  <span class='neu'>Fear Zone</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">💴 USD/INR  ₹93.85 &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🏦 FII (Mar23)  <span class='dn'>₹-10,414 Cr</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🏦 DII (Mar23)  <span class='up'>₹+12,034 Cr</span> &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">📈 NIFTY 52W H  ₹26,958.59 &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">📉 NIFTY 52W L  ₹21,098.03 &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇩🇪 DAX VIX  31.29 &nbsp;<span style="color:var(--border)">|</span></div><div class="tick-item">🇯🇵 NIKKEI VI  36.35 &nbsp;<span style="color:var(--border)">|</span></div>`;
+</script>
+</body>
+</html>
